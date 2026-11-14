@@ -5,42 +5,43 @@ import Typography from "@mui/material/Typography";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import IconButton from "@mui/material/IconButton";
-import LinearProgress from "@mui/material/LinearProgress";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import Tooltip from "@mui/material/Tooltip";
 
 // Icons
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import TuneIcon from "@mui/icons-material/Tune";
-import NorthEastIcon from "@mui/icons-material/NorthEast";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import PauseIcon from "@mui/icons-material/Pause";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import FolderSpecialOutlinedIcon from "@mui/icons-material/FolderSpecialOutlined";
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 
 import { tokens } from "../theme/tokens";
-import { authService } from "../services/authService";
 import { projectApi, type ClientProject } from "../services/projectApi";
-import { invoiceApi } from "../services/invoiceApi";
-import { ticketApi } from "../services/ticketApi";
+import { invoiceApi, type ClientInvoice } from "../services/invoiceApi";
+import { ticketApi, type ClientTicket } from "../services/ticketApi";
 import { ClientDashboardSkeleton } from "../components/common/ClientSkeleton";
 import { IsometricCubeIllustration, GeometricBadge } from "../components/common/PortalIllustrations";
 
+const PASTEL_PALETTES = [
+  { palette: tokens.colors.pastel.mint, badgeType: "cube" as const },
+  { palette: tokens.colors.pastel.lilac, badgeType: "hexagon" as const },
+  { palette: tokens.colors.pastel.blush, badgeType: "star" as const },
+];
+
 export default function ClientDashboardPage() {
   const navigate = useNavigate();
-  const user = authService.getCurrentUser();
 
   const [projects, setProjects] = useState<ClientProject[]>([]);
-  const [invoicesCount, setInvoicesCount] = useState<number>(0);
-  const [ticketsCount, setTicketsCount] = useState<number>(0);
+  const [invoices, setInvoices] = useState<ClientInvoice[]>([]);
+  const [tickets, setTickets] = useState<ClientTicket[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-
-  // Time tracker mini widget state
-  const [timerRunning, setTimerRunning] = useState<boolean>(true);
 
   // 3-dots menu anchor
   const [menuAnchor, setMenuAnchor] = useState<{ el: HTMLElement | null; projectId: number | null }>({
@@ -56,197 +57,149 @@ export default function ClientDashboardPage() {
     ])
       .then(([pList, iList, tList]) => {
         setProjects(Array.isArray(pList) ? pList : []);
-        setInvoicesCount(Array.isArray(iList) ? iList.length : 0);
-        setTicketsCount(Array.isArray(tList) ? tList.length : 0);
+        setInvoices(Array.isArray(iList) ? iList : []);
+        setTickets(Array.isArray(tList) ? tList : []);
       })
-      .catch(() => {})
+      .catch((err) => {
+        console.error("Failed to load dashboard metrics:", err);
+      })
       .finally(() => setLoading(false));
   }, []);
-
-  // Format today's date for Calendar
-  const todayDateStr = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date());
-
-  const upcomingDateStr = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(Date.now() + 86400000 * 2));
-
-  // 3 Hero Projects matching reference design pastel cards
-  const heroCards = [
-    {
-      id: projects[0]?.id || 101,
-      title: projects[0]?.projectName || "Web Development",
-      tasksLabel: "10 tasks | 46%",
-      progress: projects[0]?.progressPercentage || 46,
-      badgeType: "cube" as const,
-      palette: tokens.colors.pastel.mint,
-    },
-    {
-      id: projects[1]?.id || 102,
-      title: projects[1]?.projectName || "Mobile App Design",
-      tasksLabel: "12 tasks | 90%",
-      progress: projects[1]?.progressPercentage || 90,
-      badgeType: "hexagon" as const,
-      palette: tokens.colors.pastel.lilac,
-    },
-    {
-      id: projects[2]?.id || 103,
-      title: projects[2]?.projectName || "UX Research Summary",
-      tasksLabel: "5 tasks | 73%",
-      progress: projects[2]?.progressPercentage || 73,
-      badgeType: "star" as const,
-      palette: tokens.colors.pastel.blush,
-    },
-  ];
-
-  // Tasks for today
-  const tasksForToday = [
-    {
-      id: 1,
-      title: "Mobile app",
-      subtitle: "Prepare Figma file",
-      badgeType: "diamond" as const,
-      time: "3h",
-    },
-    {
-      id: 2,
-      title: "UX Wireframes",
-      subtitle: "Design Sign in flow",
-      badgeType: "cube" as const,
-      time: "2h",
-    },
-    {
-      id: 3,
-      title: "Mobile app",
-      subtitle: "Research",
-      badgeType: "rings" as const,
-      time: "8h",
-    },
-    {
-      id: 4,
-      title: "App Flow",
-      subtitle: "Work on comments",
-      badgeType: "hexagon" as const,
-      time: "1h",
-    },
-  ];
-
-  // Timeline schedule items
-  const calendarTimeline = [
-    {
-      groupDate: todayDateStr,
-      events: [
-        { time: "10:00", title: "Dribble shot", subtitle: "Fintech app" },
-        { time: "13:30", title: "Design", subtitle: "Task management" },
-      ],
-    },
-    {
-      groupDate: upcomingDateStr,
-      events: [
-        { time: "10:00", title: "UX Research", subtitle: "Insurance corp" },
-        { time: "14:00", title: "Design", subtitle: "Team meeting" },
-        { time: "15:30", title: "Traffic analysis", subtitle: "Insurance corp" },
-        { time: "17:00", title: "Summary", subtitle: "Insurance corp" },
-      ],
-    },
-  ];
 
   if (loading) {
     return <ClientDashboardSkeleton />;
   }
 
+  const activeProjects = projects.slice(0, 3);
+  const recentTickets = tickets.slice(0, 4);
+  const recentInvoices = invoices.slice(0, 4);
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3.5, width: "100%" }}>
-      {/* 1. TOP HERO SECTION: 3 Pastel Cards with Square Edges */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(3, 1fr)" },
-          gap: 3,
-        }}
-      >
-        {heroCards.map((card) => {
-          return (
-            <Card
-              key={card.id}
-              onClick={() => {
-                if (projects.length > 0 && card.id) {
-                  navigate(`/projects/${card.id}`);
-                } else {
-                  navigate("/projects");
-                }
-              }}
-              sx={{
-                bgcolor: card.palette.bg,
-                border: `1.5px solid ${card.palette.border}`,
-                borderRadius: "8px",
-                p: 2.75,
-                boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
-                cursor: "pointer",
-                transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
-                position: "relative",
-                "&:hover": {
-                  transform: "translateY(-3px)",
-                  boxShadow: "0 10px 24px -4px rgba(0,0,0,0.08)",
-                },
-              }}
-            >
-              {/* Top Row: Geometric Icon Badge & 3-Dots Menu */}
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 3 }}>
-                <GeometricBadge type={card.badgeType} size={36} />
-                <IconButton
-                  size="small"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuAnchor({ el: e.currentTarget, projectId: card.id });
-                  }}
-                  sx={{ color: "#475569", p: 0.5, borderRadius: "4px" }}
+      {/* 1. TOP HERO SECTION: Active Client Projects or Empty State */}
+      {activeProjects.length === 0 ? (
+        <Card
+          sx={{
+            bgcolor: "#ffffff",
+            border: `1.5px dashed ${tokens.colors.secondary[300]}`,
+            borderRadius: "8px",
+            p: 4,
+            textAlign: "center",
+          }}
+        >
+          <FolderSpecialOutlinedIcon sx={{ fontSize: 44, color: tokens.colors.secondary[400], mb: 1 }} />
+          <Typography variant="h6" fontWeight={800} color="#0f172a" gutterBottom>
+            No Active Projects Assigned
+          </Typography>
+          <Typography variant="body2" color="#64748b" sx={{ maxWidth: 480, mx: "auto", mb: 2.5 }}>
+            You do not currently have any active development or consulting projects in progress.
+            Submit a new service inquiry to kickstart your next project.
+          </Typography>
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={() => navigate("/tickets")}
+            startIcon={<AddIcon />}
+            sx={{ fontWeight: 800, borderRadius: "6px" }}
+          >
+            Request New Service
+          </Button>
+        </Card>
+      ) : (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: activeProjects.length === 1 ? "1fr" : "1fr 1fr",
+              md: `repeat(${activeProjects.length}, 1fr)`,
+            },
+            gap: 3,
+          }}
+        >
+          {activeProjects.map((proj, idx) => {
+            const styleConf = PASTEL_PALETTES[idx % PASTEL_PALETTES.length];
+            const progress = proj.progressPercentage ?? (proj.status === "COMPLETED" ? 100 : 25);
+            return (
+              <Card
+                key={proj.id}
+                onClick={() => navigate(`/projects/${proj.id}`)}
+                sx={{
+                  bgcolor: styleConf.palette.bg,
+                  border: `1.5px solid ${styleConf.palette.border}`,
+                  borderRadius: "8px",
+                  p: 2.75,
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+                  cursor: "pointer",
+                  transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
+                  position: "relative",
+                  "&:hover": {
+                    transform: "translateY(-3px)",
+                    boxShadow: "0 10px 24px -4px rgba(0,0,0,0.08)",
+                  },
+                }}
+              >
+                {/* Top Row: Geometric Icon Badge & 3-Dots Menu */}
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 3 }}>
+                  <GeometricBadge type={styleConf.badgeType} size={36} />
+                  <IconButton
+                    size="small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMenuAnchor({ el: e.currentTarget, projectId: proj.id });
+                    }}
+                    sx={{ color: "#475569", p: 0.5, borderRadius: "4px" }}
+                  >
+                    <MoreVertIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+
+                {/* Title */}
+                <Typography
+                  variant="h6"
+                  fontWeight={900}
+                  letterSpacing="-0.02em"
+                  sx={{ color: styleConf.palette.title, fontSize: "1.15rem", lineHeight: 1.3, mb: 1 }}
                 >
-                  <MoreVertIcon fontSize="small" />
-                </IconButton>
-              </Box>
+                  {proj.projectName}
+                </Typography>
 
-              {/* Title */}
-              <Typography
-                variant="h6"
-                fontWeight={900}
-                letterSpacing="-0.02em"
-                sx={{ color: card.palette.title, fontSize: "1.15rem", lineHeight: 1.3, mb: 1 }}
-              >
-                {card.title}
-              </Typography>
+                {/* Status & Progress Text */}
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.25 }}>
+                  <Typography
+                    variant="caption"
+                    fontWeight={800}
+                    sx={{ color: styleConf.palette.text, fontSize: "0.82rem" }}
+                  >
+                    {proj.status?.replace("_", " ") || "ACTIVE"}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    fontWeight={900}
+                    sx={{ color: styleConf.palette.title, fontSize: "0.82rem" }}
+                  >
+                    {progress}%
+                  </Typography>
+                </Box>
 
-              {/* Tasks / Progress Text */}
-              <Typography
-                variant="caption"
-                fontWeight={800}
-                sx={{ color: card.palette.text, fontSize: "0.82rem", display: "block", mb: 1.25 }}
-              >
-                {card.tasksLabel}
-              </Typography>
+                {/* Dark Progress Bar with Square Edges */}
+                <Box sx={{ width: "100%", bgcolor: "rgba(0, 0, 0, 0.08)", borderRadius: "4px", height: 5, overflow: "hidden" }}>
+                  <Box
+                    sx={{
+                      width: `${progress}%`,
+                      height: "100%",
+                      bgcolor: styleConf.palette.bar,
+                      borderRadius: "4px",
+                    }}
+                  />
+                </Box>
+              </Card>
+            );
+          })}
+        </Box>
+      )}
 
-              {/* Dark Progress Bar with Square Edges */}
-              <Box sx={{ width: "100%", bgcolor: "rgba(0, 0, 0, 0.08)", borderRadius: "4px", height: 5, overflow: "hidden" }}>
-                <Box
-                  sx={{
-                    width: `${card.progress}%`,
-                    height: "100%",
-                    bgcolor: card.palette.bar,
-                    borderRadius: "4px",
-                  }}
-                />
-              </Box>
-            </Card>
-          );
-        })}
-      </Box>
-
-      {/* 2. MAIN BOTTOM GRID: Left (Tasks) | Middle (Widgets & Promo) | Right (Calendar) */}
+      {/* 2. MAIN BOTTOM GRID: Left (Tickets) | Middle (Widgets & Knowledge) | Right (Invoices) */}
       <Box
         sx={{
           display: "grid",
@@ -255,81 +208,114 @@ export default function ClientDashboardPage() {
           alignItems: "start",
         }}
       >
-        {/* COLUMN 1: Task for today */}
+        {/* COLUMN 1: Active Support Tickets & Service Inquiries */}
         <Box sx={{ display: "flex", flexDirection: "column" }}>
           {/* Header */}
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
             <Typography variant="h6" fontWeight={900} letterSpacing="-0.02em" color="#0f172a">
-              Task for today
+              Support Inquiries & Requests
             </Typography>
-            <IconButton size="small" onClick={() => navigate("/projects")} sx={{ color: "#64748b", borderRadius: "4px" }}>
+            <IconButton size="small" onClick={() => navigate("/tickets")} sx={{ color: "#64748b", borderRadius: "4px" }}>
               <TuneIcon fontSize="small" />
             </IconButton>
           </Box>
 
-          {/* List of Tasks - Square Edges */}
+          {/* List of Real Tickets */}
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-            {tasksForToday.map((task) => (
+            {recentTickets.length === 0 ? (
               <Box
-                key={task.id}
-                onClick={() => navigate("/projects")}
                 sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  p: 1.75,
+                  p: 3,
+                  textAlign: "center",
                   borderRadius: "8px",
                   bgcolor: "#ffffff",
-                  border: "1px solid #e2e8f0",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    borderColor: "#0f172a",
-                    boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
-                  },
+                  border: "1px dashed #cbd5e1",
                 }}
               >
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.75 }}>
-                  <GeometricBadge type={task.badgeType} size={38} />
-                  <Box>
-                    <Typography variant="body2" fontWeight={800} color="#0f172a" sx={{ lineHeight: 1.25 }}>
-                      {task.title}
-                    </Typography>
-                    <Typography variant="caption" color="#64748b" sx={{ fontSize: "0.75rem", fontWeight: 600 }}>
-                      {task.subtitle}
-                    </Typography>
-                  </Box>
-                </Box>
-
+                <ConfirmationNumberOutlinedIcon sx={{ fontSize: 32, color: "#94a3b8", mb: 1 }} />
+                <Typography variant="body2" fontWeight={700} color="#64748b" gutterBottom>
+                  No active support inquiries
+                </Typography>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => navigate("/tickets")}
+                  sx={{ mt: 1, fontWeight: 700, borderRadius: "4px" }}
+                >
+                  Create Inquiry
+                </Button>
+              </Box>
+            ) : (
+              recentTickets.map((t, idx) => (
                 <Box
+                  key={t.id}
+                  onClick={() => navigate("/tickets")}
                   sx={{
-                    px: 1.25,
-                    py: 0.5,
-                    bgcolor: "#f1f5f9",
-                    borderRadius: "4px",
-                    fontWeight: 800,
-                    fontSize: "0.75rem",
-                    color: "#0f172a",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    p: 1.75,
+                    borderRadius: "8px",
+                    bgcolor: "#ffffff",
                     border: "1px solid #e2e8f0",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                    "&:hover": {
+                      borderColor: "#0f172a",
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
+                    },
                   }}
                 >
-                  {task.time}
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.75 }}>
+                    <GeometricBadge type={idx % 2 === 0 ? "cube" : "hexagon"} size={38} />
+                    <Box sx={{ maxWidth: { xs: 160, sm: 220 } }}>
+                      <Typography variant="body2" fontWeight={800} color="#0f172a" noWrap sx={{ lineHeight: 1.25 }}>
+                        {t.subject || t.title || `Ticket #${t.ticketNumber}`}
+                      </Typography>
+                      <Typography variant="caption" color="#64748b" sx={{ fontSize: "0.75rem", fontWeight: 600 }}>
+                        #{t.ticketNumber} • {t.category || "General Support"}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Chip
+                    label={t.status?.replace("_", " ") || "OPEN"}
+                    size="small"
+                    sx={{
+                      fontWeight: 800,
+                      fontSize: "0.72rem",
+                      borderRadius: "4px",
+                      bgcolor:
+                        t.status === "RESOLVED" || t.status === "CLOSED"
+                          ? "#dcfce7"
+                          : t.status === "IN_PROGRESS"
+                          ? "#e0e7ff"
+                          : "#f1f5f9",
+                      color:
+                        t.status === "RESOLVED" || t.status === "CLOSED"
+                          ? "#15803d"
+                          : t.status === "IN_PROGRESS"
+                          ? "#4338ca"
+                          : "#475569",
+                    }}
+                  />
                 </Box>
-              </Box>
-            ))}
+              ))
+            )}
           </Box>
         </Box>
 
-        {/* COLUMN 2: Widgets & Product Guidelines Card */}
+        {/* COLUMN 2: Account Overview Widgets & Knowledge Base */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
           <Typography variant="h6" fontWeight={900} letterSpacing="-0.02em" color="#0f172a">
-            Widgets
+            Account Status & Overview
           </Typography>
 
           {/* Mini Widgets Row */}
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
-            {/* Widget A: Active Time Tracker */}
+            {/* Widget A: Active Projects */}
             <Card
+              onClick={() => navigate("/projects")}
               sx={{
                 bgcolor: "#ffffff",
                 borderRadius: "8px",
@@ -337,104 +323,90 @@ export default function ClientDashboardPage() {
                 p: 2,
                 boxShadow: "none",
                 display: "flex",
-                alignItems: "center",
-                gap: 1.5,
+                flexDirection: "column",
+                justifyContent: "space-between",
                 minHeight: 110,
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+                "&:hover": { borderColor: "#0f172a", boxShadow: "0 4px 12px rgba(0,0,0,0.04)" },
               }}
             >
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="caption" fontWeight={700} color="#64748b" sx={{ fontSize: "0.72rem", textTransform: "uppercase" }}>
-                  Active Sprint
-                </Typography>
-                <Typography variant="h6" fontWeight={900} color="#0f172a" sx={{ my: 0.25, letterSpacing: "-0.02em" }}>
-                  01:35
-                </Typography>
-                <Box
-                  onClick={() => setTimerRunning(!timerRunning)}
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 0.5,
-                    cursor: "pointer",
-                    color: timerRunning ? "#10b981" : "#64748b",
-                    fontSize: "0.72rem",
-                    fontWeight: 800,
-                  }}
-                >
-                  {timerRunning ? <PauseIcon sx={{ fontSize: 13 }} /> : <PlayArrowIcon sx={{ fontSize: 13 }} />}
-                  {timerRunning ? "Tracking" : "Paused"}
-                </Box>
-              </Box>
-
-              {/* Donut progress */}
-              <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5 }}>
-                <Box component="svg" width="38" height="38" viewBox="0 0 36 36">
-                  <path
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    fill="none"
-                    stroke="#e2e8f0"
-                    strokeWidth="5"
-                  />
-                  <path
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    fill="none"
-                    stroke="#0f172a"
-                    strokeWidth="5"
-                    strokeDasharray="88"
-                    strokeDashoffset="54"
-                    strokeLinecap="round"
-                  />
-                </Box>
-                <Typography variant="caption" fontWeight={800} color="#0f172a" sx={{ fontSize: "0.68rem" }}>
-                  2/7 hrs
-                </Typography>
-              </Box>
+              <Typography variant="caption" fontWeight={700} color="#64748b" sx={{ fontSize: "0.72rem", textTransform: "uppercase" }}>
+                Active Projects
+              </Typography>
+              <Typography variant="h5" fontWeight={900} color="#0f172a" sx={{ my: 0.5, letterSpacing: "-0.02em" }}>
+                {projects.length}
+              </Typography>
+              <Typography variant="caption" fontWeight={800} color="#10b981" sx={{ fontSize: "0.72rem" }}>
+                Delivery in Progress →
+              </Typography>
             </Card>
 
-            {/* Widget B: Quick Billing & Invoices */}
+            {/* Widget B: Invoices & Statements */}
             <Card
               onClick={() => navigate("/invoices")}
               sx={{
                 bgcolor: "#f8fafc",
                 borderRadius: "8px",
-                border: "1.5px dashed #cbd5e1",
+                border: "1px solid #e2e8f0",
                 p: 2,
                 boxShadow: "none",
                 display: "flex",
                 flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 1,
-                cursor: "pointer",
+                justifyContent: "space-between",
                 minHeight: 110,
+                cursor: "pointer",
                 transition: "all 0.15s ease",
-                "&:hover": {
-                  bgcolor: "#f1f5f9",
-                  borderColor: "#0f172a",
-                },
+                "&:hover": { bgcolor: "#f1f5f9", borderColor: "#0f172a" },
               }}
             >
-              <Box
-                sx={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: "4px",
-                  bgcolor: "#0f172a",
-                  color: "#ffffff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <AddIcon sx={{ fontSize: 16 }} />
-              </Box>
-              <Typography variant="caption" fontWeight={800} color="#0f172a">
-                Invoices & Pay
+              <Typography variant="caption" fontWeight={700} color="#64748b" sx={{ fontSize: "0.72rem", textTransform: "uppercase" }}>
+                Billing Records
+              </Typography>
+              <Typography variant="h5" fontWeight={900} color="#0f172a" sx={{ my: 0.5, letterSpacing: "-0.02em" }}>
+                {invoices.length}
+              </Typography>
+              <Typography variant="caption" fontWeight={800} color="#3b82f6" sx={{ fontSize: "0.72rem" }}>
+                View Statements →
               </Typography>
             </Card>
           </Box>
 
-          {/* Bottom Featured Banner: Opens External Blog Directly! */}
+          {/* Widget C: Active Offers & Modernization Perks */}
+          <Card
+            onClick={() => navigate("/offers")}
+            sx={{
+              bgcolor: "#f0fdf4",
+              border: "1.5px solid #86efac",
+              borderRadius: "8px",
+              p: 2,
+              cursor: "pointer",
+              boxShadow: "none",
+              transition: "all 0.15s ease",
+              "&:hover": {
+                bgcolor: "#dcfce7",
+                transform: "translateY(-2px)",
+              },
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <LocalOfferOutlinedIcon sx={{ color: "#16a34a", fontSize: 18 }} />
+                <Typography variant="caption" fontWeight={900} color="#15803d" sx={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  Offers & Expansion
+                </Typography>
+              </Box>
+              <ArrowForwardIcon sx={{ fontSize: 14, color: "#16a34a" }} />
+            </Box>
+            <Typography variant="body2" fontWeight={800} color="#0f172a">
+              Partner modernization discounts available
+            </Typography>
+            <Typography variant="caption" color="#475569" sx={{ fontSize: "0.75rem", display: "block" }}>
+              Explore AI, DevOps and mobile upgrade packages →
+            </Typography>
+          </Card>
+
+          {/* Bottom Featured Banner: Webliix Knowledge Base */}
           <Card
             onClick={() => window.open("https://webliix.com/blog", "_blank", "noopener,noreferrer")}
             sx={{
@@ -453,7 +425,6 @@ export default function ClientDashboardPage() {
               },
             }}
           >
-            {/* 3D Isometric SVG Illustration */}
             <Box
               sx={{
                 position: "absolute",
@@ -474,7 +445,7 @@ export default function ClientDashboardPage() {
                 letterSpacing="-0.02em"
                 sx={{ color: "#ffffff", lineHeight: 1.25, mb: 0.5 }}
               >
-                Product guidelines
+                Engineering Guides
               </Typography>
             </Box>
 
@@ -487,71 +458,101 @@ export default function ClientDashboardPage() {
           </Card>
         </Box>
 
-        {/* COLUMN 3: Calendar & Timeline Schedule */}
+        {/* COLUMN 3: Recent Invoices & Billing Records */}
         <Box sx={{ display: "flex", flexDirection: "column" }}>
           {/* Header */}
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
             <Typography variant="h6" fontWeight={900} letterSpacing="-0.02em" color="#0f172a">
-              Calendar
+              Billing & Invoices
             </Typography>
-            <IconButton size="small" sx={{ color: "#0f172a", borderRadius: "4px" }}>
-              <CalendarMonthIcon fontSize="small" />
+            <IconButton size="small" onClick={() => navigate("/invoices")} sx={{ color: "#0f172a", borderRadius: "4px" }}>
+              <ReceiptLongOutlinedIcon fontSize="small" />
             </IconButton>
           </Box>
 
-          {/* Timeline Groups */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-            {calendarTimeline.map((group, gIdx) => (
-              <Box key={gIdx}>
-                {/* Date Header */}
-                <Typography variant="caption" fontWeight={800} color="#64748b" sx={{ fontSize: "0.8rem", mb: 1, display: "block" }}>
-                  {group.groupDate}
+          {/* Real Invoice Records List */}
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+            {recentInvoices.length === 0 ? (
+              <Box
+                sx={{
+                  p: 3,
+                  textAlign: "center",
+                  borderRadius: "8px",
+                  bgcolor: "#ffffff",
+                  border: "1px dashed #cbd5e1",
+                }}
+              >
+                <CalendarMonthIcon sx={{ fontSize: 32, color: "#94a3b8", mb: 1 }} />
+                <Typography variant="body2" fontWeight={700} color="#64748b">
+                  No billing statements issued yet
                 </Typography>
-
-                {/* Timeline Events - Square Edges */}
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                  {group.events.map((evt, eIdx) => (
+                <Typography variant="caption" color="#94a3b8">
+                  Your project milestone invoices will appear here automatically.
+                </Typography>
+              </Box>
+            ) : (
+              recentInvoices.map((inv) => (
+                <Box
+                  key={inv.id}
+                  onClick={() => navigate("/invoices")}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    p: 1.5,
+                    borderRadius: "6px",
+                    bgcolor: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                    "&:hover": { borderColor: "#0f172a" },
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                     <Box
-                      key={eIdx}
                       sx={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: "6px",
+                        bgcolor: "#f1f5f9",
                         display: "flex",
                         alignItems: "center",
-                        gap: 2,
-                        p: 1.5,
-                        borderRadius: "6px",
-                        bgcolor: "#ffffff",
-                        border: "1px solid #e2e8f0",
-                        transition: "all 0.15s ease",
-                        "&:hover": { borderColor: "#0f172a" },
+                        justifyContent: "center",
+                        color: "#0f172a",
                       }}
                     >
-                      {/* Time Column */}
-                      <Typography
-                        variant="body2"
-                        fontWeight={900}
-                        color="#0f172a"
-                        sx={{ width: 48, fontSize: "0.85rem", fontFamily: "monospace" }}
-                      >
-                        {evt.time}
-                      </Typography>
-
-                      {/* Black Vertical Separator Line */}
-                      <Box sx={{ width: 2.5, height: 26, bgcolor: "#0f172a", borderRadius: "1px" }} />
-
-                      {/* Content */}
-                      <Box>
-                        <Typography variant="body2" fontWeight={800} color="#0f172a" sx={{ lineHeight: 1.25 }}>
-                          {evt.title}
-                        </Typography>
-                        <Typography variant="caption" color="#64748b" sx={{ fontSize: "0.75rem", fontWeight: 600 }}>
-                          {evt.subtitle}
-                        </Typography>
-                      </Box>
+                      <ReceiptLongOutlinedIcon sx={{ fontSize: 20 }} />
                     </Box>
-                  ))}
+                    <Box>
+                      <Typography variant="body2" fontWeight={800} color="#0f172a" sx={{ lineHeight: 1.25 }}>
+                        {inv.invoiceNumber}
+                      </Typography>
+                      <Typography variant="caption" color="#64748b" sx={{ fontSize: "0.75rem", fontWeight: 600 }}>
+                        Due: {inv.dueDate || "Upon Receipt"}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ textAlign: "right" }}>
+                    <Typography variant="body2" fontWeight={900} color="#0f172a">
+                      ${Number(inv.totalAmount || 0).toLocaleString()}
+                    </Typography>
+                    <Chip
+                      label={inv.status || "PENDING"}
+                      size="small"
+                      sx={{
+                        fontSize: "0.68rem",
+                        fontWeight: 800,
+                        height: 20,
+                        borderRadius: "3px",
+                        bgcolor: inv.status === "PAID" ? "#dcfce7" : "#fef3c7",
+                        color: inv.status === "PAID" ? "#15803d" : "#b45309",
+                      }}
+                    />
+                  </Box>
                 </Box>
-              </Box>
-            ))}
+              ))
+            )}
           </Box>
         </Box>
       </Box>

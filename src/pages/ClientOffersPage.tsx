@@ -39,75 +39,8 @@ interface OfferDisplayItem {
   expiresAt: string;
 }
 
-const FALLBACK_OFFERS: OfferDisplayItem[] = [
-  {
-    id: "ai-copilot",
-    badge: "Most Popular",
-    badgeColor: "primary",
-    title: "AI Integration & Workflow Copilot",
-    discount: "25% OFF Retainer",
-    code: "WEBLIIX-AI-25",
-    description: "Add generative AI search, automated customer intake assistants, and intelligent document indexing to your existing platform.",
-    features: [
-      "Custom LLM fine-tuning or RAG pipelines",
-      "Seamless integration with your existing database",
-      "Private deployment & strict data residency",
-      "Dedicated AI architect consultation",
-    ],
-    expiresAt: "November 30, 2026",
-  },
-  {
-    id: "cloud-optimization",
-    badge: "Cost Saver",
-    badgeColor: "success",
-    title: "Cloud Infrastructure & DevOps Optimization",
-    discount: "₹10,000 Credit",
-    code: "CLOUD-OPTIM-30",
-    description: "Audit your AWS, GCP, or Azure infrastructure for cost leaks, enhance CI/CD delivery pipelines, and configure auto-scaling.",
-    features: [
-      "Infrastructure cost audit & reduction plan",
-      "Zero-downtime containerized CI/CD pipelines",
-      "Multi-region automated disaster recovery",
-      "24/7 cloud monitoring & telemetry alerts",
-    ],
-    expiresAt: "December 15, 2026",
-  },
-  {
-    id: "security-audit",
-    badge: "Enterprise Grade",
-    badgeColor: "secondary",
-    title: "SOC 2 & Penetration Testing Package",
-    discount: "Free Compliance Review",
-    code: "SEC-AUDIT-2026",
-    description: "Comprehensive vulnerability assessment, automated dependency scanning, and compliance roadmapping for enterprise readiness.",
-    features: [
-      "Full OWASP Top 10 web & API pen test",
-      "Automated secret scanning & CVE mitigation",
-      "Executive security compliance report",
-      "Actionable remediation patch guidance",
-    ],
-    expiresAt: "December 31, 2026",
-  },
-  {
-    id: "mobile-booster",
-    badge: "New Expansion",
-    badgeColor: "warning",
-    title: "Cross-Platform Mobile App Companion",
-    discount: "20% OFF Development",
-    code: "MOBILE-EXPAND-20",
-    description: "Extend your Webliix web application into iOS and Android with React Native / Flutter featuring native offline support.",
-    features: [
-      "Shared backend APIs and authentication",
-      "Push notification architecture via FCM/APNS",
-      "App Store & Google Play submission management",
-      "Cross-platform responsive design fidelity",
-    ],
-    expiresAt: "November 15, 2026",
-  },
-];
-
 export default function ClientOffersPage() {
-  const [offers, setOffers] = useState<OfferDisplayItem[]>(FALLBACK_OFFERS);
+  const [offers, setOffers] = useState<OfferDisplayItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [claimModalOpen, setClaimModalOpen] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<OfferDisplayItem | null>(null);
@@ -132,9 +65,12 @@ export default function ClientOffersPage() {
           expiresAt: d.expiresAt || "Ongoing / Limited Time",
         }));
         setOffers(formatted);
+      } else {
+        setOffers([]);
       }
       setLoading(false);
     }).catch(() => {
+      setOffers([]);
       setLoading(false);
     });
   }, []);
@@ -200,6 +136,16 @@ export default function ClientOffersPage() {
         <Box sx={{ py: 6, display: "flex", justifyContent: "center" }}>
           <CircularProgress />
         </Box>
+      ) : offers.length === 0 ? (
+        <Card variant="outlined" sx={{ p: 5, textAlign: "center", borderRadius: tokens.borderRadius.lg, bgcolor: "#f8fafc" }}>
+          <LocalOfferOutlinedIcon sx={{ fontSize: 44, color: tokens.colors.secondary[400], mb: 1.5 }} />
+          <Typography variant="h6" fontWeight={800} color={tokens.colors.secondary[800]} gutterBottom>
+            No Active Promotional Offers
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 500, mx: "auto" }}>
+            There are no special offer bundles active for your account at this moment. New promotional credits and expansion discounts are published periodically.
+          </Typography>
+        </Card>
       ) : (
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)" }, gap: 3 }}>
           {offers.map((offer) => {

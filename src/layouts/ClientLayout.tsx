@@ -30,6 +30,7 @@ import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import SearchIcon from "@mui/icons-material/Search";
 import AddIcon from "@mui/icons-material/Add";
 import MenuIcon from "@mui/icons-material/Menu";
+import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 
 import { tokens } from "../theme/tokens";
 import { authService } from "../services/authService";
@@ -101,6 +102,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     { label: "Dashboard", path: "/dashboard", icon: <DashboardOutlinedIcon sx={{ fontSize: 20 }} /> },
     { label: "Projects", path: "/projects", icon: <FolderSpecialOutlinedIcon sx={{ fontSize: 20 }} /> },
     { label: "Invoices", path: "/invoices", icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 20 }} /> },
+    { label: "Offers & Perks", path: "/offers", icon: <LocalOfferOutlinedIcon sx={{ fontSize: 20 }} /> },
     { label: "Chat & Support", path: "/tickets", icon: <ForumOutlinedIcon sx={{ fontSize: 20 }} /> },
     { label: "Articles & News", path: "/articles", icon: <ArticleOutlinedIcon sx={{ fontSize: 20 }} /> },
     { label: "Notifications", path: "/notifications", icon: <NotificationsNoneOutlinedIcon sx={{ fontSize: 20 }} /> },
@@ -355,7 +357,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
               </IconButton>
             </Tooltip>
 
-            {/* + New projects Square Button */}
+            {/* + Request New Service Square Button */}
             <Button
               variant="contained"
               startIcon={<AddIcon sx={{ fontSize: 17 }} />}
@@ -375,7 +377,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
                 },
               }}
             >
-              + New projects
+              + Request New Service
             </Button>
           </Box>
         </Box>
@@ -439,21 +441,24 @@ export function ClientLayout({ children }: ClientLayoutProps) {
           fullWidth
           PaperProps={{ sx: { borderRadius: "8px", p: 1 } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, color: "#0f172a", pb: 1 }}>Submit Project Inquiry / Request</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 800, color: "#0f172a", pb: 1 }}>Request New Service or Project</DialogTitle>
           <DialogContent dividers sx={{ borderColor: "#f1f5f9" }}>
             <Box sx={{ display: "grid", gap: 2.5, pt: 1 }}>
               <TextField
                 select
-                label="Request Type"
+                label="Service Category"
                 fullWidth
                 value={inquiryType}
                 onChange={(e) => setInquiryType(e.target.value)}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "6px" } }}
               >
-                <MenuItemSelect value="NEW_PROJECT">New Web / App Project</MenuItemSelect>
-                <MenuItemSelect value="FEATURE_REQUEST">Feature Request / Enhancement</MenuItemSelect>
-                <MenuItemSelect value="SEO_MARKETING">SEO & Growth Marketing</MenuItemSelect>
-                <MenuItemSelect value="SUPPORT_ISSUE">Technical Support / Revision</MenuItemSelect>
+                <MenuItemSelect value="WEB_DEVELOPMENT">Full-Stack Web Development</MenuItemSelect>
+                <MenuItemSelect value="MOBILE_APP">iOS & Android Mobile App</MenuItemSelect>
+                <MenuItemSelect value="AI_SOLUTIONS">AI Integration & Automation Copilot</MenuItemSelect>
+                <MenuItemSelect value="DEVOPS_CLOUD">Cloud Infrastructure & DevOps Optimization</MenuItemSelect>
+                <MenuItemSelect value="SECURITY_AUDIT">Security Audit & Penetration Testing</MenuItemSelect>
+                <MenuItemSelect value="FEATURE_REQUEST">Feature Request / Milestone Expansion</MenuItemSelect>
+                <MenuItemSelect value="SUPPORT_ISSUE">Technical Support / Maintenance</MenuItemSelect>
               </TextField>
 
               <TextField

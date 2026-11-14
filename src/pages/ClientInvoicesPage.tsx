@@ -319,11 +319,9 @@ export default function ClientInvoicesPage() {
                     component="img"
                     src="https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"
                     alt="Webliix Logo"
-                    sx={{ height: 38, objectFit: "contain" }}
+                    sx={{ height: 48, maxWidth: 190, objectFit: "contain" }}
                   />
-                  <Typography variant="h5" fontWeight={900} sx={{ letterSpacing: "-0.5px", color: "#0f172a" }}>
-                    webliix
-                  </Typography>
+                  
                 </Box>
                 <Box sx={{ textAlign: "right" }}>
                   <Typography variant="body2" fontWeight={800} color="#0f172a">
@@ -516,15 +514,7 @@ export default function ClientInvoicesPage() {
                     For billing support or payment confirmation: contact@webliix.com | +91 93101 81569
                   </Typography>
                 </Box>
-                <Box sx={{ textAlign: "center" }}>
-                  <Typography variant="body1" sx={{ fontFamily: "cursive", fontStyle: "italic", fontWeight: 700, color: "#1e293b", minHeight: 28 }}>
-                    Himanshu Sharma
-                  </Typography>
-                  <Box sx={{ width: 140, height: 1, bgcolor: "#334155", my: 0.5, mx: "auto" }} />
-                  <Typography variant="caption" fontWeight={700} color="#475569" sx={{ display: "block" }}>
-                    Authorized Signatory
-                  </Typography>
-                </Box>
+                
               </Box>
 
               {/* Official Footer */}
