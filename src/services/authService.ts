@@ -11,12 +11,37 @@ export interface ClientUser {
   department?: string;
   bio?: string;
   timezone?: string;
+  preferredCurrency?: string;
   roles?: string[];
+}
+
+export interface ClientSessionItem {
+  id: number;
+  sessionId: string;
+  portal: string;
+  deviceName: string;
+  browser: string;
+  os: string;
+  ipAddress: string;
+  loginAt: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+
+export interface ClientLoginActivityItem {
+  id: number;
+  accountName: string;
+  action: string;
+  status: string;
+  ipAddress?: string;
+  browser?: string;
+  device?: string;
+  timestamp: string;
 }
 
 export const authService = {
   async login(email: string, password: string): Promise<{ token: string; user: ClientUser }> {
-    const res = await http.post("/api/v1/auth/login", { email, password });
+    const res = await http.post("/api/v1/auth/login", { email, password, portal: "CLIENT" });
     const token = res.data?.data?.accessToken || res.data?.accessToken || res.data?.token;
     const userRes = res.data?.data?.user || res.data?.user || { email, name: email.split("@")[0], roles: ["ROLE_CLIENT"] };
     const user: ClientUser = {
@@ -120,5 +145,32 @@ export const authService = {
 
   isAuthenticated(): boolean {
     return Boolean(localStorage.getItem("client_token"));
+  },
+
+  async getActiveSessions(): Promise<ClientSessionItem[]> {
+    try {
+      const res = await http.get("/api/v1/auth/sessions");
+      return res.data?.data ?? [];
+    } catch {
+      return [];
+    }
+  },
+
+  async revokeSession(sessionRowId: number): Promise<void> {
+    await http.delete(`/api/v1/auth/sessions/${sessionRowId}`);
+  },
+
+  async revokeOtherSessions(): Promise<number> {
+    const res = await http.delete("/api/v1/auth/sessions/others");
+    return res.data?.data ?? 0;
+  },
+
+  async getLoginActivity(): Promise<ClientLoginActivityItem[]> {
+    try {
+      const res = await http.get("/api/v1/auth/login-activity");
+      return res.data?.data ?? [];
+    } catch {
+      return [];
+    }
   },
 };

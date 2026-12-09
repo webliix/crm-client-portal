@@ -42,7 +42,7 @@ export function ClientNotificationDrawer({ open, onClose, onUnreadChange }: Prop
     try {
       const list = await notificationApi.getMyNotifications();
       setNotifications(list);
-      const unread = list.filter((n) => n.status === "UNREAD").length;
+      const unread = list.filter((n) => n.status !== "READ").length;
       if (onUnreadChange) onUnreadChange(unread);
     } finally {
       setLoading(false);
@@ -55,46 +55,10 @@ export function ClientNotificationDrawer({ open, onClose, onUnreadChange }: Prop
     }
   }, [open]);
 
-  // Fallback demo notifications if none in database yet to ensure rich user experience
-  const displayList = notifications.length > 0 ? notifications : [
-    {
-      id: 101,
-      title: "Sprint Milestone Completed: Core Architecture",
-      message: "Webliix engineering team has delivered the initial architecture milestone for your active web application.",
-      status: "UNREAD",
-      referenceType: "PROJECT",
-      referenceId: 1,
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: 102,
-      title: "New Tax Invoice Available: #INV-2026-004",
-      message: "An invoice for milestone delivery is ready for review and online payment via client portal.",
-      status: "UNREAD",
-      referenceType: "INVOICE",
-      createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-    },
-    {
-      id: 103,
-      title: "New Tech Article: Modern Web Performance",
-      message: "Read our newly published engineering guideline on Core Web Vitals optimization and cloud scalability.",
-      status: "READ",
-      referenceType: "ARTICLE",
-      createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-    },
-    {
-      id: 104,
-      title: "Support Engineer Assigned to Ticket #TIC-1002",
-      message: "Lead engineer John has picked up your inquiry and replied in the live chat hub.",
-      status: "READ",
-      referenceType: "TICKET",
-      referenceId: 1,
-      createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-    },
-  ];
+  const displayList = notifications;
 
   const filtered = displayList.filter((item) => {
-    if (filterTab === "UNREAD") return item.status === "UNREAD";
+    if (filterTab === "UNREAD") return item.status !== "READ";
     if (filterTab === "PROJECTS") return item.referenceType === "PROJECT";
     if (filterTab === "INVOICES") return item.referenceType === "INVOICE";
     if (filterTab === "ARTICLES") return item.referenceType === "ARTICLE" || item.referenceType === "BLOG" || item.referenceType === "NEWSLETTER";
@@ -102,11 +66,13 @@ export function ClientNotificationDrawer({ open, onClose, onUnreadChange }: Prop
   });
 
   const handleItemClick = async (item: ClientNotificationItem) => {
-    if (item.status === "UNREAD" && item.id) {
+    if (item.status !== "READ" && item.id) {
       await notificationApi.markAsRead(item.id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === item.id ? { ...n, status: "READ" } : n))
-      );
+      setNotifications((prev) => {
+        const updated = prev.map((n) => (n.id === item.id ? { ...n, status: "READ" } : n));
+        if (onUnreadChange) onUnreadChange(updated.filter((n) => n.status !== "READ").length);
+        return updated;
+      });
     }
     const route = notificationApi.resolveRoute(item);
     onClose();
@@ -156,7 +122,7 @@ export function ClientNotificationDrawer({ open, onClose, onUnreadChange }: Prop
             Notifications
           </Typography>
           <Chip
-            label={`${displayList.filter((n) => n.status === "UNREAD").length} New`}
+            label={`${displayList.filter((n) => n.status !== "READ").length} New`}
             size="small"
             sx={{ fontWeight: 800, bgcolor: "#111827", color: "#ffffff", height: 22, fontSize: "0.6875rem" }}
           />
@@ -212,7 +178,7 @@ export function ClientNotificationDrawer({ open, onClose, onUnreadChange }: Prop
           </Box>
         ) : (
           filtered.map((item) => {
-            const isUnread = item.status === "UNREAD";
+            const isUnread = item.status !== "READ";
             return (
               <Box
                 key={item.id}

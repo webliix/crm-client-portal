@@ -28,6 +28,7 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import { tokens } from "../theme/tokens";
+import { authService } from "../services/authService";
 import {
   projectApi,
   type ClientProject,
@@ -36,11 +37,15 @@ import {
   type ClientWorkLog,
 } from "../services/projectApi";
 import { invoiceApi, type ProjectBillingSummary } from "../services/invoiceApi";
+import { formatClientCurrency, formatClientDate } from "../utils/localization";
 import { BrandLoader } from "../components/common/BrandLoader";
 
 export default function ClientProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const currentUser = authService.getCurrentUser();
+  const preferredCurrency = (project?: ClientProject | null) =>
+    (project as any)?.currency || currentUser?.preferredCurrency || "INR";
 
   const [project, setProject] = useState<ClientProject | null>(null);
   const [milestones, setMilestones] = useState<ClientMilestone[]>([]);
@@ -366,7 +371,7 @@ export default function ClientProjectDetailPage() {
                 Contract Budget
               </Typography>
               <Typography variant="h6" fontWeight={800} color={tokens.colors.secondary[900]} sx={{ mt: 0.5 }}>
-                {billing?.budget ? `₹${billing.budget.toLocaleString()}` : "Custom Scope"}
+                {billing?.budget ? formatClientCurrency(billing.budget, preferredCurrency(project)) : "Custom Scope"}
               </Typography>
             </Box>
 
@@ -375,7 +380,7 @@ export default function ClientProjectDetailPage() {
                 Total Invoiced
               </Typography>
               <Typography variant="h6" fontWeight={800} color={tokens.colors.primary.main} sx={{ mt: 0.5 }}>
-                ₹{(billing?.totalBilled ?? 0).toLocaleString()}
+                {formatClientCurrency(billing?.totalBilled ?? 0, preferredCurrency(project))}
               </Typography>
             </Box>
 
@@ -384,7 +389,7 @@ export default function ClientProjectDetailPage() {
                 Total Paid
               </Typography>
               <Typography variant="h6" fontWeight={800} color={tokens.colors.success[700]} sx={{ mt: 0.5 }}>
-                ₹{(billing?.totalPaid ?? 0).toLocaleString()}
+                {formatClientCurrency(billing?.totalPaid ?? 0, preferredCurrency(project))}
               </Typography>
             </Box>
 
@@ -393,11 +398,11 @@ export default function ClientProjectDetailPage() {
                 Remaining Balance
               </Typography>
               <Typography variant="h6" fontWeight={800} color={tokens.colors.warning[700]} sx={{ mt: 0.5 }}>
-                ₹{(billing?.remainingProjectBalance ?? 0).toLocaleString()}
+                {formatClientCurrency(billing?.remainingProjectBalance ?? 0, preferredCurrency(project))}
               </Typography>
               {billing && billing.pendingDueOnInvoices > 0 && (
                 <Typography variant="caption" color="error.main" fontWeight={600} display="block">
-                  (₹{billing.pendingDueOnInvoices.toLocaleString()} due on issued bills)
+                  ({formatClientCurrency(billing.pendingDueOnInvoices, preferredCurrency(project))} due on issued bills)
                 </Typography>
               )}
             </Box>
@@ -424,14 +429,14 @@ export default function ClientProjectDetailPage() {
                       <TableCell sx={{ fontWeight: 700, color: tokens.colors.primary.main }}>
                         {inv.invoiceNumber}
                       </TableCell>
-                      <TableCell>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "—"}</TableCell>
-                      <TableCell>{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>₹{(inv.totalAmount || 0).toLocaleString()}</TableCell>
+                      <TableCell>{formatClientDate(inv.issueDate, currentUser?.timezone)}</TableCell>
+                      <TableCell>{formatClientDate(inv.dueDate, currentUser?.timezone)}</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>{formatClientCurrency(inv.totalAmount, inv.currency || preferredCurrency(project))}</TableCell>
                       <TableCell sx={{ color: tokens.colors.success[700], fontWeight: 600 }}>
-                        ₹{(inv.paidAmount || 0).toLocaleString()}
+                        {formatClientCurrency(inv.paidAmount, inv.currency || preferredCurrency(project))}
                       </TableCell>
                       <TableCell sx={{ color: (inv.pendingAmount || 0) > 0 ? tokens.colors.warning[700] : "text.secondary", fontWeight: 600 }}>
-                        ₹{(inv.pendingAmount || 0).toLocaleString()}
+                        {formatClientCurrency(inv.pendingAmount, inv.currency || preferredCurrency(project))}
                       </TableCell>
                       <TableCell>
                         <Chip

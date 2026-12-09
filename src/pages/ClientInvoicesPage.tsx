@@ -26,12 +26,15 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { tokens } from "../theme/tokens";
+import { authService } from "../services/authService";
 import { invoiceApi, type ClientInvoice } from "../services/invoiceApi";
+import { formatClientCurrency, formatClientDate } from "../utils/localization";
 import { BrandLoader } from "../components/common/BrandLoader";
 import { ClientKpiSkeleton, ClientFadeWebliixLoader } from "../components/common/ClientSkeleton";
 import { GeometricBadge } from "../components/common/PortalIllustrations";
 
 export default function ClientInvoicesPage() {
+  const user = authService.getCurrentUser();
   const [invoices, setInvoices] = useState<ClientInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedInvoice, setSelectedInvoice] = useState<ClientInvoice | null>(null);
@@ -66,6 +69,9 @@ export default function ClientInvoicesPage() {
   const totalBilling = invoices.reduce((sum, i) => sum + (i.totalAmount || 0), 0);
   const totalPaid = invoices.reduce((sum, i) => sum + (i.paidAmount || 0), 0);
   const totalPending = invoices.reduce((sum, i) => sum + (i.pendingAmount || 0), 0);
+  const summaryCurrency = user?.preferredCurrency || invoices[0]?.currency || "INR";
+  const formatAmount = (amt: number | undefined | null, invCurrency?: string) =>
+    formatClientCurrency(amt, invCurrency || user?.preferredCurrency || "INR");
 
   return (
     <Box sx={{ p: { xs: 2.5, md: 4 } }}>
@@ -115,7 +121,7 @@ export default function ClientInvoicesPage() {
                     Total Contract Billed
                   </Typography>
                   <Typography variant="h5" fontWeight={800} color="#0f172a">
-                    ${totalBilling.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatClientCurrency(totalBilling, summaryCurrency)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {invoices.length} invoices generated
@@ -151,7 +157,7 @@ export default function ClientInvoicesPage() {
                     Total Paid Amount
                   </Typography>
                   <Typography variant="h5" fontWeight={800} color={tokens.colors.success.main}>
-                    ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatClientCurrency(totalPaid, summaryCurrency)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     Settled payments
@@ -187,7 +193,7 @@ export default function ClientInvoicesPage() {
                     Outstanding Balance
                   </Typography>
                   <Typography variant="h5" fontWeight={800} color={totalPending > 0 ? tokens.colors.warning.dark : "text.secondary"}>
-                    ${totalPending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatClientCurrency(totalPending, summaryCurrency)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {invoices.filter((i) => (i.status || "").toUpperCase() !== "PAID").length} invoices pending
@@ -240,14 +246,14 @@ export default function ClientInvoicesPage() {
                     <TableCell sx={{ fontWeight: 600 }}>
                       {inv.projectName || inv.project?.projectName || "Webliix Software Services"}
                     </TableCell>
-                    <TableCell>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "—"}</TableCell>
-                    <TableCell>{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>₹{(inv.totalAmount || 0).toLocaleString()}</TableCell>
+                    <TableCell>{formatClientDate(inv.issueDate, user?.timezone)}</TableCell>
+                    <TableCell>{formatClientDate(inv.dueDate, user?.timezone)}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>{formatAmount(inv.totalAmount, inv.currency)}</TableCell>
                     <TableCell sx={{ color: tokens.colors.success[700], fontWeight: 600 }}>
-                      ₹{(inv.paidAmount || 0).toLocaleString()}
+                      {formatAmount(inv.paidAmount, inv.currency)}
                     </TableCell>
                     <TableCell sx={{ color: (inv.pendingAmount || 0) > 0 ? tokens.colors.warning[700] : "text.secondary", fontWeight: 600 }}>
-                      ₹{(inv.pendingAmount || 0).toLocaleString()}
+                      {formatAmount(inv.pendingAmount, inv.currency)}
                     </TableCell>
                     <TableCell>
                       <Chip
@@ -365,7 +371,7 @@ export default function ClientInvoicesPage() {
                 </Box>
                 <Box sx={{ textAlign: "right" }}>
                   <Typography variant="body2" fontWeight={800} color="#0f172a">
-                    DATE: {selectedInvoice.issueDate ? new Date(selectedInvoice.issueDate).toLocaleDateString("en-GB") : new Date().toLocaleDateString("en-GB")}
+                    DATE: {formatClientDate(selectedInvoice.issueDate || new Date(), user?.timezone)}
                   </Typography>
                 </Box>
               </Box>
@@ -410,7 +416,7 @@ export default function ClientInvoicesPage() {
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, gap: 1.5, border: "1px solid #cbd5e1", borderRadius: 1, p: 1.5, bgcolor: "#f1f5f9", textAlign: "center" }}>
                 <Box>
                   <Typography variant="caption" fontWeight={800} color="text.secondary">PAYMENT DUE</Typography>
-                  <Typography variant="body2" fontWeight={800}>{selectedInvoice.dueDate ? new Date(selectedInvoice.dueDate).toLocaleDateString("en-GB") : "Upon Receipt"}</Typography>
+                  <Typography variant="body2" fontWeight={800}>{selectedInvoice.dueDate ? formatClientDate(selectedInvoice.dueDate, user?.timezone) : "Upon Receipt"}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" fontWeight={800} color="text.secondary">ASSOCIATED PROJECT</Typography>
@@ -420,12 +426,12 @@ export default function ClientInvoicesPage() {
                 </Box>
                 <Box>
                   <Typography variant="caption" fontWeight={800} color="text.secondary">PAYMENT TERMS</Typography>
-                  <Typography variant="body2" fontWeight={800}>Contractual Schedule</Typography>
+                  <Typography variant="body2" fontWeight={800}>Contractual Schedule ({selectedInvoice.currency || summaryCurrency})</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" fontWeight={800} color="text.secondary">PAYMENT STATE</Typography>
                   <Typography variant="body2" fontWeight={800} color={selectedInvoice.status === "PAID" ? "success.main" : "warning.main"}>
-                    Paid: ₹{(selectedInvoice.paidAmount || 0).toLocaleString()}/-
+                    Paid: {formatAmount(selectedInvoice.paidAmount, selectedInvoice.currency)}
                   </Typography>
                 </Box>
               </Box>
@@ -453,9 +459,9 @@ export default function ClientInvoicesPage() {
                             <Typography variant="body2" fontWeight={700}>{item.itemName}</Typography>
                             {item.description && <Typography variant="caption" color="text.secondary">{item.description}</Typography>}
                           </TableCell>
-                          <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>₹{(item.unitPrice || 0).toLocaleString()}/-</TableCell>
-                          <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>₹0/-</TableCell>
-                          <TableCell sx={{ textAlign: "right", fontWeight: 800 }}>₹{(item.totalPrice || (item.quantity * item.unitPrice) || 0).toLocaleString()}/-</TableCell>
+                          <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>{formatAmount(item.unitPrice, selectedInvoice.currency)}</TableCell>
+                          <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>{formatAmount(0, selectedInvoice.currency)}</TableCell>
+                          <TableCell sx={{ textAlign: "right", fontWeight: 800 }}>{formatAmount(item.totalPrice || (item.quantity * item.unitPrice), selectedInvoice.currency)}</TableCell>
                         </TableRow>
                       ))
                     ) : (
@@ -470,9 +476,9 @@ export default function ClientInvoicesPage() {
                             Delivery milestones, cloud deployment & engineering sprint
                           </Typography>
                         </TableCell>
-                        <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>₹{(selectedInvoice.totalAmount || 0).toLocaleString()}/-</TableCell>
-                        <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>₹{(selectedInvoice.discountAmount || 0).toLocaleString()}/-</TableCell>
-                        <TableCell sx={{ textAlign: "right", fontWeight: 800 }}>₹{(selectedInvoice.totalAmount || 0).toLocaleString()}/-</TableCell>
+                        <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>{formatAmount(selectedInvoice.totalAmount, selectedInvoice.currency)}</TableCell>
+                        <TableCell sx={{ textAlign: "right", fontWeight: 600 }}>{formatAmount(selectedInvoice.discountAmount, selectedInvoice.currency)}</TableCell>
+                        <TableCell sx={{ textAlign: "right", fontWeight: 800 }}>{formatAmount(selectedInvoice.totalAmount, selectedInvoice.currency)}</TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -502,15 +508,15 @@ export default function ClientInvoicesPage() {
                 <Box sx={{ width: { xs: "100%", sm: 360 }, border: "1px solid #cbd5e1", borderRadius: 1.5, p: 2, bgcolor: "#f8fafc", display: "flex", flexDirection: "column", gap: 1 }}>
                   <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary" fontWeight={600}>Total Discount:</Typography>
-                    <Typography variant="body2" fontWeight={700}>₹{(selectedInvoice.discountAmount || 0).toLocaleString()}/-</Typography>
+                    <Typography variant="body2" fontWeight={700}>{formatAmount(selectedInvoice.discountAmount, selectedInvoice.currency)}</Typography>
                   </Box>
                   <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary" fontWeight={600}>Subtotal:</Typography>
-                    <Typography variant="body2" fontWeight={700}>₹{(selectedInvoice.subtotal || selectedInvoice.totalAmount || 0).toLocaleString()}/-</Typography>
+                    <Typography variant="body2" fontWeight={700}>{formatAmount(selectedInvoice.subtotal || selectedInvoice.totalAmount, selectedInvoice.currency)}</Typography>
                   </Box>
                   <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                     <Typography variant="body2" color="success.main" fontWeight={700}>Paid Amount:</Typography>
-                    <Typography variant="body2" fontWeight={800} color="success.main">₹{(selectedInvoice.paidAmount || 0).toLocaleString()}/-</Typography>
+                    <Typography variant="body2" fontWeight={800} color="success.main">{formatAmount(selectedInvoice.paidAmount, selectedInvoice.currency)}</Typography>
                   </Box>
                   
                   {/* Status: Remaining Payment Pill Bar or Paid Settlement Block */}
@@ -523,13 +529,13 @@ export default function ClientInvoicesPage() {
                         Txn Ref: {selectedInvoice.transactionReference || `TXN-${selectedInvoice.invoiceNumber || selectedInvoice.id}`}
                       </Typography>
                       <Typography variant="caption" sx={{ display: "block", color: "#166534" }}>
-                        Method: {selectedInvoice.paymentMethod || "Bank Transfer"} {selectedInvoice.paidDate ? `• ${new Date(selectedInvoice.paidDate).toLocaleDateString("en-GB")}` : ""}
+                        Method: {selectedInvoice.paymentMethod || "Bank Transfer"} {selectedInvoice.paidDate ? `• ${formatClientDate(selectedInvoice.paidDate, user?.timezone)}` : ""}
                       </Typography>
                     </Box>
                   ) : (
                     <Box sx={{ p: 1.25, bgcolor: "#fef3c7", borderRadius: 1, border: "1px solid #f59e0b", textAlign: "center" }}>
                       <Typography variant="subtitle2" fontWeight={900} color="#b45309">
-                        Status: Remaining Payment of ₹{(selectedInvoice.pendingAmount ?? Math.max(0, (selectedInvoice.totalAmount || 0) - (selectedInvoice.paidAmount || 0))).toLocaleString()}/-
+                        Status: Remaining Payment of {formatAmount(selectedInvoice.pendingAmount ?? Math.max(0, (selectedInvoice.totalAmount || 0) - (selectedInvoice.paidAmount || 0)), selectedInvoice.currency)}
                       </Typography>
                     </Box>
                   )}
@@ -538,7 +544,7 @@ export default function ClientInvoicesPage() {
                   <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <Typography variant="h6" fontWeight={900}>Total:</Typography>
                     <Typography variant="h5" fontWeight={900} color="primary.main">
-                      ₹{(selectedInvoice.totalAmount || 0).toLocaleString()}/-
+                      {formatAmount(selectedInvoice.totalAmount, selectedInvoice.currency)}
                     </Typography>
                   </Box>
                 </Box>

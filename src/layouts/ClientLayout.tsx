@@ -33,9 +33,10 @@ import MenuIcon from "@mui/icons-material/Menu";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 
 import { tokens } from "../theme/tokens";
-import { authService } from "../services/authService";
+import { authService, type ClientUser } from "../services/authService";
 import { notificationApi } from "../services/notificationApi";
 import { ticketApi } from "../services/ticketApi";
+import { formatClientDate } from "../utils/localization";
 import { ClientNotificationDrawer } from "../components/notifications/ClientNotificationDrawer";
 import { ClientFloatingChatWidget } from "../components/chat/ClientFloatingChatWidget";
 
@@ -46,7 +47,7 @@ interface ClientLayoutProps {
 export function ClientLayout({ children }: ClientLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const user = authService.getCurrentUser();
+  const [user, setUser] = useState<ClientUser | null>(() => authService.getCurrentUser());
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false);
@@ -61,16 +62,28 @@ export function ClientLayout({ children }: ClientLayoutProps) {
 
   const loadNotifications = () => {
     notificationApi
-      .getMyNotifications()
-      .then((list) => {
-        const unread = list.filter((n) => n.status !== "READ").length;
-        setUnreadCount(unread);
+      .getUnreadCount()
+      .then((count) => {
+        if (typeof count === "number") {
+          setUnreadCount(count);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        notificationApi
+          .getMyNotifications()
+          .then((list) => {
+            const unread = list.filter((n) => n.status !== "READ").length;
+            setUnreadCount(unread);
+          })
+          .catch(() => {});
+      });
   };
 
   useEffect(() => {
     loadNotifications();
+    authService.getProfile().then((fresh) => {
+      if (fresh) setUser(fresh);
+    });
   }, []);
 
   const handleLogout = () => {
@@ -108,13 +121,13 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     { label: "Notifications", path: "/notifications", icon: <NotificationsNoneOutlinedIcon sx={{ fontSize: 20 }} /> },
   ];
 
-  // Dynamic Date string
-  const formattedToday = new Intl.DateTimeFormat("en-US", {
+  // Dynamic Date string respecting client's CRM-configured timezone
+  const formattedToday = formatClientDate(new Date(), user?.timezone, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date());
+  });
 
   const firstName = user?.firstName || user?.name?.split(" ")[0] || "Client";
 
@@ -181,7 +194,24 @@ export function ClientLayout({ children }: ClientLayoutProps) {
                 },
               }}
             >
-              {item.label}
+              <Box sx={{ flex: 1, textAlign: "left" }}>{item.label}</Box>
+              {item.path === "/notifications" && unreadCount > 0 && (
+                <Box
+                  component="span"
+                  sx={{
+                    px: 0.9,
+                    py: 0.15,
+                    borderRadius: "999px",
+                    bgcolor: "#ef4444",
+                    color: "#ffffff",
+                    fontSize: "0.7rem",
+                    fontWeight: 800,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </Box>
+              )}
             </Button>
           );
         })}
@@ -351,7 +381,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
                   "&:hover": { bgcolor: "#f1f5f9" },
                 }}
               >
-                <Badge badgeContent={unreadCount} color="error" variant="dot">
+                <Badge badgeContent={unreadCount} color="error" max={99}>
                   <NotificationsNoneOutlinedIcon fontSize="small" />
                 </Badge>
               </IconButton>

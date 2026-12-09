@@ -34,6 +34,7 @@ import { invoiceApi, type ClientInvoice } from "../services/invoiceApi";
 import { ticketApi, type ClientTicket } from "../services/ticketApi";
 import { offerApi, type ClientOffer } from "../services/offerApi";
 import { articleApi, type ClientArticle, getExternalArticleUrl } from "../services/articleApi";
+import { formatClientCurrency, formatClientDate } from "../utils/localization";
 import { ClientDashboardSkeleton } from "../components/common/ClientSkeleton";
 
 export default function ClientDashboardPage() {
@@ -243,7 +244,7 @@ export default function ClientDashboardPage() {
               </Avatar>
             </Box>
             <Typography variant="h4" fontWeight={800} color={pendingBalance > 0 ? "#b45309" : "#059669"} sx={{ letterSpacing: "-0.02em" }}>
-              ${pendingBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatClientCurrency(pendingBalance, user?.preferredCurrency || invoices[0]?.currency)}
             </Typography>
             <Typography variant="caption" color="#64748b" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
               <span>{pendingInvoicesCount} pending invoices due</span>
@@ -263,11 +264,11 @@ export default function ClientDashboardPage() {
               </Avatar>
             </Box>
             <Typography variant="h4" fontWeight={800} color="#0f172a" sx={{ letterSpacing: "-0.02em" }}>
-              ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatClientCurrency(totalPaid, user?.preferredCurrency || invoices[0]?.currency)}
             </Typography>
             <Typography variant="caption" color="#64748b" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
               <TrendingUpIcon sx={{ fontSize: 15, color: "#10b981" }} />
-              <span>Out of ${totalBilled.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} billed</span>
+              <span>Out of {formatClientCurrency(totalBilled, user?.preferredCurrency || invoices[0]?.currency)} billed</span>
             </Typography>
           </CardContent>
         </Card>
@@ -519,7 +520,7 @@ export default function ClientDashboardPage() {
 
                     <Box sx={{ textAlign: "right" }}>
                       <Typography variant="body2" fontWeight={800} color="#0f172a">
-                        ${inv.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatClientCurrency(inv.totalAmount, inv.currency || user?.preferredCurrency)}
                       </Typography>
                       <Chip
                         label={inv.status || "PENDING"}
@@ -756,7 +757,7 @@ export default function ClientDashboardPage() {
 
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 2, pt: 1.5, borderTop: "1px solid #f1f5f9" }}>
                     <Typography variant="caption" color="#94a3b8">
-                      {art.publishedAt ? new Date(art.publishedAt).toLocaleDateString() : "Recently published"}
+                      {art.publishedAt ? formatClientDate(art.publishedAt, user?.timezone) : "Recently published"}
                     </Typography>
                     <Typography variant="caption" fontWeight={700} color={tokens.colors.primary.main} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                       Read Article <OpenInNewIcon sx={{ fontSize: 13 }} />

@@ -10,6 +10,7 @@ import Alert from "@mui/material/Alert";
 import Avatar from "@mui/material/Avatar";
 import Chip from "@mui/material/Chip";
 import Divider from "@mui/material/Divider";
+import MenuItem from "@mui/material/MenuItem";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -24,9 +25,16 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import MonetizationOnOutlinedIcon from "@mui/icons-material/MonetizationOnOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
+import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
 import { tokens } from "../theme/tokens";
-import { authService, type ClientUser } from "../services/authService";
+import {
+  authService,
+  type ClientUser,
+  type ClientSessionItem,
+  type ClientLoginActivityItem,
+} from "../services/authService";
 import { projectApi, type ClientProject } from "../services/projectApi";
+import { CLIENT_TIMEZONES, formatClientCurrency, formatClientDateTime } from "../utils/localization";
 import { BrandLoader } from "../components/common/BrandLoader";
 
 export default function ClientProfilePage() {
@@ -55,6 +63,25 @@ export default function ClientProfilePage() {
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  // Real Sessions & Login Activity
+  const [sessions, setSessions] = useState<ClientSessionItem[]>([]);
+  const [loginActivity, setLoginActivity] = useState<ClientLoginActivityItem[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+
+  const loadSessionData = async () => {
+    setLoadingSessions(true);
+    try {
+      const [sessList, actList] = await Promise.all([
+        authService.getActiveSessions(),
+        authService.getLoginActivity(),
+      ]);
+      setSessions(sessList);
+      setLoginActivity(actList);
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
+
   useEffect(() => {
     authService.getProfile().then((u) => {
       if (u) {
@@ -67,6 +94,7 @@ export default function ClientProfilePage() {
       }
       setLoading(false);
     });
+    loadSessionData();
 
     setLoadingProjects(true);
     projectApi
@@ -193,7 +221,7 @@ export default function ClientProfilePage() {
               <Chip label={`Client ID: #CLI-${user?.id || 101}`} variant="outlined" size="small" sx={{ fontWeight: 600, borderRadius: "4px" }} />
             </Box>
             <Typography variant="body2" color="text.secondary">
-              {user?.email} • {phone || "No phone registered"} • Timezone: {timezone}
+              {user?.email} • {phone || "No phone registered"} • Timezone: {timezone} • Billing Currency: {user?.preferredCurrency || "INR"}
             </Typography>
           </Box>
 
@@ -299,13 +327,33 @@ export default function ClientProfilePage() {
                     />
                   </Box>
 
-                  <TextField
-                    label="Timezone"
-                    fullWidth
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    helperText="Used for scheduling milestones and reviews"
-                  />
+                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+                    <TextField
+                      select
+                      label="Timezone"
+                      fullWidth
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      helperText="Synced with your CRM Client record for portal timestamps"
+                    >
+                      {CLIENT_TIMEZONES.map((tz) => (
+                        <MenuItem key={tz.value} value={tz.value}>
+                          {tz.label}
+                        </MenuItem>
+                      ))}
+                      {!CLIENT_TIMEZONES.some((tz) => tz.value === timezone) && timezone && (
+                        <MenuItem value={timezone}>{timezone}</MenuItem>
+                      )}
+                    </TextField>
+
+                    <TextField
+                      label="Portal Billing Currency"
+                      fullWidth
+                      disabled
+                      value={user?.preferredCurrency || "INR"}
+                      helperText="Configured by your Webliix account manager in CRM"
+                    />
+                  </Box>
 
                   <TextField
                     label="Account Bio / Organization Notes"
@@ -614,7 +662,7 @@ export default function ClientProfilePage() {
                           Budget / Value
                         </Typography>
                         <Typography variant="body2" fontWeight={700}>
-                          {proj.budget ? `₹${proj.budget.toLocaleString("en-IN")}` : "Milestone-based"}
+                          {proj.budget ? formatClientCurrency(proj.budget, user?.preferredCurrency) : "Milestone-based"}
                         </Typography>
                       </Box>
                       <Box>
@@ -634,15 +682,15 @@ export default function ClientProfilePage() {
         </Box>
       )}
 
-      {/* TAB 2: Security & Password */}
+      {/* TAB 2: Security, Password & Sessions */}
       {tabValue === 2 && (
-        <Box sx={{ maxWidth: 640 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" }, gap: 3 }}>
           <Card sx={{ borderRadius: tokens.borderRadius.lg, border: `1px solid ${tokens.colors.secondary[200]}` }}>
             <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
                 <ShieldOutlinedIcon color="primary" />
                 <Typography variant="h6" fontWeight={700}>
-                  Account Password & Authentication Security
+                  Account Password &amp; Authentication Security
                 </Typography>
               </Box>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
@@ -701,6 +749,117 @@ export default function ClientProfilePage() {
                   </Button>
                 </Box>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card sx={{ borderRadius: tokens.borderRadius.lg, border: `1px solid ${tokens.colors.secondary[200]}` }}>
+            <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5, mb: 2 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                  <DevicesOutlinedIcon color="primary" />
+                  <Typography variant="h6" fontWeight={700}>
+                    Active Sessions &amp; Login History
+                  </Typography>
+                </Box>
+                <Box sx={{ display: "flex", gap: 1 }}>
+                  <Button size="small" variant="outlined" onClick={loadSessionData} disabled={loadingSessions}>
+                    {loadingSessions ? "Checking..." : "Refresh"}
+                  </Button>
+                  {sessions.some((s) => !s.current) && (
+                    <Button
+                      size="small"
+                      color="error"
+                      variant="outlined"
+                      onClick={async () => {
+                        await authService.revokeOtherSessions();
+                        loadSessionData();
+                      }}
+                    >
+                      Sign Out Others
+                    </Button>
+                  )}
+                </Box>
+              </Box>
+              <Divider sx={{ mb: 2.5 }} />
+
+              {sessions.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  No active tracked sessions yet. Your next sign-in will appear here automatically.
+                </Typography>
+              ) : (
+                <Box sx={{ display: "grid", gap: 1.5, mb: 3 }}>
+                  {sessions.map((s) => (
+                    <Box
+                      key={s.id}
+                      sx={{
+                        p: 1.75,
+                        borderRadius: "8px",
+                        border: "1px solid #e2e8f0",
+                        bgcolor: s.current ? "#f0fdf4" : "#f8fafc",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 1.5,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <Box>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                          <Typography variant="body2" fontWeight={700}>
+                            {s.deviceName || "Desktop"} ({s.os}) — {s.browser}
+                          </Typography>
+                          {s.current && <Chip label="CURRENT" size="small" color="success" sx={{ height: 20, fontWeight: 700 }} />}
+                        </Box>
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          IP: {s.ipAddress} • Active {formatClientDateTime(s.lastActiveAt, timezone)}
+                        </Typography>
+                      </Box>
+                      {!s.current && (
+                        <Button
+                          size="small"
+                          color="error"
+                          onClick={async () => {
+                            await authService.revokeSession(s.id);
+                            loadSessionData();
+                          }}
+                        >
+                          Revoke
+                        </Button>
+                      )}
+                    </Box>
+                  ))}
+                </Box>
+              )}
+
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
+                Recent Login Activity
+              </Typography>
+              {loginActivity.length === 0 ? (
+                <Typography variant="caption" color="text.secondary">
+                  No login history recorded yet.
+                </Typography>
+              ) : (
+                <Box sx={{ display: "grid", gap: 1 }}>
+                  {loginActivity.slice(0, 6).map((act) => (
+                    <Box key={act.id} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", py: 0.75, borderBottom: "1px solid #f1f5f9" }}>
+                      <Box>
+                        <Typography variant="caption" fontWeight={700} color="#0f172a" display="block">
+                          {act.browser || "Browser"} • {act.ipAddress || "Unknown IP"}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {formatClientDateTime(act.timestamp, timezone)}
+                        </Typography>
+                      </Box>
+                      <Chip
+                        label={act.status}
+                        size="small"
+                        color={act.status === "SUCCESS" ? "success" : "error"}
+                        sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }}
+                      />
+                    </Box>
+                  ))}
+                </Box>
+              )}
             </CardContent>
           </Card>
         </Box>

@@ -35,47 +35,7 @@ export default function ClientNotificationsPage() {
   const loadNotifications = async () => {
     try {
       const list = await notificationApi.getMyNotifications();
-      if (Array.isArray(list) && list.length > 0) {
-        setNotifications(list);
-      } else {
-        // Sample starter notifications if empty
-        setNotifications([
-          {
-            id: 101,
-            title: "Sprint Milestone Completed: Core Architecture",
-            message: "Webliix engineering team has delivered the initial architecture milestone for your active web application.",
-            status: "UNREAD",
-            referenceType: "PROJECT",
-            referenceId: 1,
-            createdAt: new Date().toISOString(),
-          },
-          {
-            id: 102,
-            title: "New Tax Invoice Available: #INV-2026-004",
-            message: "An invoice for milestone delivery is ready for review and online payment via client portal.",
-            status: "UNREAD",
-            referenceType: "INVOICE",
-            createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-          },
-          {
-            id: 103,
-            title: "New Tech Article: Modern Web Performance",
-            message: "Read our newly published engineering guideline on Core Web Vitals optimization and cloud scalability.",
-            status: "READ",
-            referenceType: "ARTICLE",
-            createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-          },
-          {
-            id: 104,
-            title: "Support Engineer Assigned to Ticket #TIC-1002",
-            message: "Lead engineer John has picked up your inquiry and replied in the live chat hub.",
-            status: "READ",
-            referenceType: "TICKET",
-            referenceId: 1,
-            createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-          },
-        ]);
-      }
+      setNotifications(Array.isArray(list) ? list : []);
     } finally {
       setLoading(false);
     }
@@ -86,7 +46,7 @@ export default function ClientNotificationsPage() {
   }, []);
 
   const handleItemClick = async (item: ClientNotificationItem) => {
-    if (item.status === "UNREAD" && item.id) {
+    if (item.status !== "READ" && item.id) {
       await notificationApi.markAsRead(item.id);
       setNotifications((prev) =>
         prev.map((n) => (n.id === item.id ? { ...n, status: "READ" } : n))
@@ -107,7 +67,7 @@ export default function ClientNotificationsPage() {
   };
 
   const filtered = notifications.filter((item) => {
-    if (filterTab === "UNREAD") return item.status === "UNREAD";
+    if (filterTab === "UNREAD") return item.status !== "READ";
     if (filterTab === "PROJECTS") return item.referenceType === "PROJECT";
     if (filterTab === "INVOICES") return item.referenceType === "INVOICE";
     if (filterTab === "ARTICLES") return item.referenceType === "ARTICLE" || item.referenceType === "BLOG" || item.referenceType === "NEWSLETTER";
@@ -131,7 +91,7 @@ export default function ClientNotificationsPage() {
     );
   }
 
-  const unreadCount = notifications.filter((n) => n.status === "UNREAD").length;
+  const unreadCount = notifications.filter((n) => n.status !== "READ").length;
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -207,7 +167,7 @@ export default function ClientNotificationsPage() {
           </Card>
         ) : (
           filtered.map((item) => {
-            const isUnread = item.status === "UNREAD";
+            const isUnread = item.status !== "READ";
             return (
               <Card
                 key={item.id}
