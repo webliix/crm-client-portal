@@ -42,6 +42,7 @@ export interface ClientInvoice {
 export interface ClientInvoiceTemplate {
   companyName: string;
   companyTagline?: string;
+  logoUrl?: string;
   companyEmail?: string;
   companyPhone?: string;
   companyWebsite?: string;
@@ -50,14 +51,24 @@ export interface ClientInvoiceTemplate {
   taxRegistrationNumber?: string;
   accentColor?: string;
   titleText?: string;
+  invoiceTitle?: string;
   headerNote?: string;
+  billToLabel?: string;
+  shipToLabel?: string;
+  deliveryMethodText?: string;
+  paymentTermsText?: string;
   paymentInstructions?: string;
   termsAndConditions?: string;
+  thankYouMessage?: string;
+  signatoryName?: string;
   footerText?: string;
   showProjectDetails?: boolean;
   showExchangeRateNote?: boolean;
   showCustomerAddress?: boolean;
   showTaxRegistration?: boolean;
+  useCustomHtml?: boolean;
+  customHtmlBody?: string;
+  customCss?: string;
 }
 
 export interface ProjectBillingSummary {

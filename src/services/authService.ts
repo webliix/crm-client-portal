@@ -42,10 +42,24 @@ export interface ClientSessionItem {
   browser: string;
   os: string;
   ipAddress: string;
+  location?: string;
   loginAt: string;
   lastActiveAt: string;
   current: boolean;
 }
+
+const isJwtExpired = (token: string): boolean => {
+  try {
+    const [, payload] = token.split(".");
+    if (!payload) return true;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const json = JSON.parse(atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=")));
+    if (typeof json.exp !== "number") return false;
+    return json.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+};
 
 export interface ClientLoginActivityItem {
   id: number;
@@ -172,16 +186,20 @@ export const authService = {
   },
 
   isAuthenticated(): boolean {
-    return Boolean(localStorage.getItem("client_token"));
+    const token = localStorage.getItem("client_token");
+    if (!token) return false;
+    if (isJwtExpired(token)) {
+      localStorage.removeItem("client_token");
+      localStorage.removeItem("client_user");
+      window.dispatchEvent(new Event(CLIENT_USER_UPDATED_EVENT));
+      return false;
+    }
+    return true;
   },
 
   async getActiveSessions(): Promise<ClientSessionItem[]> {
-    try {
-      const res = await http.get("/api/v1/auth/sessions");
-      return res.data?.data ?? [];
-    } catch {
-      return [];
-    }
+    const res = await http.get("/api/v1/auth/sessions");
+    return res.data?.data ?? [];
   },
 
   async revokeSession(sessionRowId: number): Promise<void> {
@@ -194,11 +212,7 @@ export const authService = {
   },
 
   async getLoginActivity(): Promise<ClientLoginActivityItem[]> {
-    try {
-      const res = await http.get("/api/v1/auth/login-activity");
-      return res.data?.data ?? [];
-    } catch {
-      return [];
-    }
+    const res = await http.get("/api/v1/auth/login-activity");
+    return res.data?.data ?? [];
   },
 };

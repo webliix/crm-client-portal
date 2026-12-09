@@ -33,24 +33,109 @@ import { BrandLoader } from "../components/common/BrandLoader";
 import { ClientKpiSkeleton, ClientFadeWebliixLoader } from "../components/common/ClientSkeleton";
 import { GeometricBadge } from "../components/common/PortalIllustrations";
 
-function resolveTemplateText(raw: string | undefined, inv: ClientInvoice, fallbackCur: string): string {
+function escapeClientHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeClientHtml(html: string): string {
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<\/?(?:iframe|object|embed|form)[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
+function resolveTemplateText(
+  raw: string | undefined,
+  inv: ClientInvoice,
+  fallbackCur: string,
+  tpl?: ClientInvoiceTemplate | null,
+  htmlMode = false
+): string {
   if (!raw) return "";
+  const esc = (v: string) => (htmlMode ? escapeClientHtml(v) : v);
   const cur = (inv.currency || fallbackCur || "INR").toUpperCase();
   const fmt = (v?: number) => formatClientCurrency(v ?? 0, cur);
+  const accent = tpl?.accentColor || "#0f172a";
+  const pendingVal = inv.pendingAmount ?? Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0));
+  const projectName = inv.projectName || inv.project?.projectName || "Engineering Services";
+  const issueDate = inv.issueDate ? formatClientDate(inv.issueDate) : formatClientDate(new Date());
+  const dueDate = inv.dueDate ? formatClientDate(inv.dueDate) : "Upon Receipt";
+
+  const itemsRowsHtml =
+    inv.items && inv.items.length > 0
+      ? inv.items
+          .map((item, idx) => {
+            const lineTotal = item.totalPrice ?? (item.quantity || 1) * (item.unitPrice || 0);
+            return `<tr>
+              <td>${item.quantity || 1}</td>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeClientHtml(item.itemName || "Deliverable")}</strong>${
+                item.description ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">${escapeClientHtml(item.description)}</div>` : ""
+              }</td>
+              <td class="text-right">${escapeClientHtml(fmt(item.unitPrice || 0))}</td>
+              <td class="text-right"><strong>${escapeClientHtml(fmt(lineTotal))}</strong></td>
+            </tr>`;
+          })
+          .join("\n")
+      : `<tr>
+          <td>1</td>
+          <td>01</td>
+          <td><strong>${escapeClientHtml(projectName)}</strong></td>
+          <td class="text-right">${escapeClientHtml(fmt(inv.subtotal || inv.totalAmount || 0))}</td>
+          <td class="text-right"><strong>${escapeClientHtml(fmt(inv.totalAmount || 0))}</strong></td>
+        </tr>`;
+
+  const statusText = (inv.status || "DRAFT").toUpperCase();
+  const statusBg = statusText === "PAID" ? "#dcfce7" : statusText === "OVERDUE" ? "#fee2e2" : "#fef3c7";
+  const statusFg = statusText === "PAID" ? "#15803d" : statusText === "OVERDUE" ? "#b91c1c" : "#b45309";
+  const statusBadgeHtml = `<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:800;background:${statusBg};color:${statusFg};">${escapeClientHtml(statusText)}</span>`;
+
   const map: Record<string, string> = {
-    "{{INVOICE_NUMBER}}": inv.invoiceNumber || "DRAFT",
-    "{{INVOICE_STATUS}}": inv.status || "DRAFT",
-    "{{PROJECT_NAME}}": inv.projectName || inv.project?.projectName || "Engineering Services",
-    "{{PROJECT_CODE}}": inv.projectCode || "",
-    "{{CUSTOMER_COMPANY}}": inv.customerCompanyName || inv.customerName || "Webliix Client",
-    "{{CUSTOMER_NAME}}": inv.customerName || inv.customerCompanyName || "Authorized Signatory",
-    "{{CUSTOMER_ID}}": String(inv.customerId || inv.id),
-    "{{CURRENCY}}": cur,
-    "{{TOTAL_AMOUNT}}": fmt(inv.totalAmount),
-    "{{PAID_AMOUNT}}": fmt(inv.paidAmount),
-    "{{PENDING_AMOUNT}}": fmt(inv.pendingAmount ?? Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0))),
-    "{{ISSUE_DATE}}": inv.issueDate ? formatClientDate(inv.issueDate) : "N/A",
-    "{{DUE_DATE}}": inv.dueDate ? formatClientDate(inv.dueDate) : "Upon Receipt",
+    "{{COMPANY_NAME}}": esc(tpl?.companyName || "Webliix Hub"),
+    "{{COMPANY_TAGLINE}}": esc(tpl?.companyTagline || ""),
+    "{{COMPANY_LOGO_URL}}": esc(tpl?.logoUrl || "https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"),
+    "{{COMPANY_ADDRESS}}": esc(tpl?.companyAddress || ""),
+    "{{COMPANY_EMAIL}}": esc(tpl?.companyEmail || "contact@webliix.com"),
+    "{{COMPANY_PHONE}}": esc(tpl?.companyPhone || "+91 93101 81569"),
+    "{{COMPANY_WEBSITE}}": esc(tpl?.companyWebsite || "https://webliix.com"),
+    "{{TAX_LABEL}}": esc(tpl?.taxLabel || "Tax ID"),
+    "{{TAX_NUMBER}}": esc(tpl?.taxRegistrationNumber || ""),
+    "{{ACCENT_COLOR}}": accent,
+    "{{INVOICE_NUMBER}}": esc(inv.invoiceNumber || "DRAFT"),
+    "{{INVOICE_STATUS}}": esc(inv.status || "DRAFT"),
+    "{{PROJECT_NAME}}": esc(projectName),
+    "{{PROJECT_CODE}}": esc(inv.projectCode || ""),
+    "{{CUSTOMER_COMPANY}}": esc(inv.customerCompanyName || inv.customerName || "Webliix Client"),
+    "{{CUSTOMER_NAME}}": esc(inv.customerName || inv.customerCompanyName || "Authorized Signatory"),
+    "{{CUSTOMER_COUNTRY}}": esc(""),
+    "{{CUSTOMER_ID}}": esc(String(inv.customerId || inv.id)),
+    "{{CURRENCY}}": esc(cur),
+    "{{SUBTOTAL_AMOUNT}}": esc(fmt(inv.subtotal || inv.totalAmount || 0)),
+    "{{TAX_AMOUNT}}": esc(fmt(inv.taxAmount || 0)),
+    "{{DISCOUNT_AMOUNT}}": esc(fmt(inv.discountAmount || 0)),
+    "{{TOTAL_AMOUNT}}": esc(fmt(inv.totalAmount)),
+    "{{PAID_AMOUNT}}": esc(fmt(inv.paidAmount)),
+    "{{PENDING_AMOUNT}}": esc(fmt(pendingVal)),
+    "{{ISSUE_DATE}}": esc(issueDate),
+    "{{DUE_DATE}}": esc(dueDate),
+    "{{BILL_TO_LABEL}}": esc(tpl?.billToLabel || "Bill to:"),
+    "{{SHIP_TO_LABEL}}": esc(tpl?.shipToLabel || "Ship to / Deployment:"),
+    "{{DELIVERY_METHOD}}": esc(tpl?.deliveryMethodText || "Digital Delivery / Remote Deployment"),
+    "{{PAYMENT_TERMS}}": esc((tpl?.paymentTermsText || "Contractual Schedule ({{CURRENCY}})").split("{{CURRENCY}}").join(cur)),
+    "{{PAYMENT_INSTRUCTIONS}}": esc(tpl?.paymentInstructions || inv.notes || ""),
+    "{{TERMS_AND_CONDITIONS}}": esc(tpl?.termsAndConditions || ""),
+    "{{THANK_YOU_MESSAGE}}": esc(tpl?.thankYouMessage || "Thank you for your business!"),
+    "{{SIGNATORY_NAME}}": esc(tpl?.signatoryName || ""),
+    "{{FOOTER_TEXT}}": esc(tpl?.footerText || ""),
+    "{{ITEMS_ROWS_HTML}}": itemsRowsHtml,
+    "{{FX_NOTE_HTML}}": "",
+    "{{STATUS_BADGE_HTML}}": statusBadgeHtml,
   };
   let text = raw;
   Object.entries(map).forEach(([k, v]) => {
@@ -384,6 +469,23 @@ export default function ClientInvoicesPage() {
               <CircularProgress />
             </Box>
           ) : selectedInvoice ? (
+            template?.useCustomHtml && template?.customHtmlBody?.trim() ? (
+              <Box sx={{ bgcolor: "#ffffff" }}>
+                {template.customCss && (
+                  <style>
+                    {`.webliix-client-invoice-scope {\n${resolveTemplateText(template.customCss.replace(/<\/style>/gi, ""), selectedInvoice, summaryCurrency, template, false)}\n}`}
+                  </style>
+                )}
+                <div
+                  className="webliix-client-invoice-scope"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeClientHtml(
+                      resolveTemplateText(template.customHtmlBody, selectedInvoice, summaryCurrency, template, true)
+                    ),
+                  }}
+                />
+              </Box>
+            ) : (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
               {/* Printable Header */}
               {/* ========================================================= */}
@@ -395,7 +497,7 @@ export default function ClientInvoicesPage() {
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
                     <Box
                       component="img"
-                      src="https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"
+                      src={template?.logoUrl || "https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"}
                       alt={template?.companyName || "Webliix Logo"}
                       sx={{ height: 46, maxWidth: 180, objectFit: "contain" }}
                     />
@@ -444,7 +546,7 @@ export default function ClientInvoicesPage() {
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 3, border: "1px solid #cbd5e1", borderRadius: 1.5, p: 2, bgcolor: "#f8fafc" }}>
                 <Box>
                   <Typography variant="subtitle2" fontWeight={900} color="#0f172a" sx={{ borderBottom: "1px solid #cbd5e1", pb: 0.5, mb: 1 }}>
-                    Bill to:
+                    {template?.billToLabel || "Bill to:"}
                   </Typography>
                   <Typography variant="body2"><strong>Client / Company:</strong> {selectedInvoice.customerCompanyName || selectedInvoice.customerName || "Webliix Client"}</Typography>
                   <Typography variant="body2"><strong>Contact Person:</strong> {selectedInvoice.customerName || selectedInvoice.customerCompanyName || "Authorized Signatory"}</Typography>
@@ -460,10 +562,10 @@ export default function ClientInvoicesPage() {
 
                 <Box>
                   <Typography variant="subtitle2" fontWeight={900} color="#0f172a" sx={{ borderBottom: "1px solid #cbd5e1", pb: 0.5, mb: 1 }}>
-                    Ship to / Deployment:
+                    {template?.shipToLabel || "Ship to / Deployment:"}
                   </Typography>
                   <Typography variant="body2"><strong>Recipient:</strong> {selectedInvoice.customerCompanyName || selectedInvoice.customerName || "Webliix Client"}</Typography>
-                  <Typography variant="body2"><strong>Delivery:</strong> Digital Delivery / Remote Deployment</Typography>
+                  <Typography variant="body2"><strong>Delivery:</strong> {template?.deliveryMethodText || "Digital Delivery / Remote Deployment"}</Typography>
                   <Typography variant="body2"><strong>Status:</strong> {selectedInvoice.status || "DRAFT"}</Typography>
                   <Typography variant="body2"><strong>Portal:</strong> login.webliix.com</Typography>
                 </Box>
@@ -483,7 +585,7 @@ export default function ClientInvoicesPage() {
                 </Box>
                 <Box>
                   <Typography variant="caption" fontWeight={800} color="text.secondary">PAYMENT TERMS</Typography>
-                  <Typography variant="body2" fontWeight={800}>Contractual Schedule ({selectedInvoice.currency || summaryCurrency})</Typography>
+                  <Typography variant="body2" fontWeight={800}>{resolveTemplateText(template?.paymentTermsText || "Contractual Schedule ({{CURRENCY}})", selectedInvoice, summaryCurrency, template)}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" fontWeight={800} color="text.secondary">PAYMENT STATE</Typography>
@@ -618,10 +720,10 @@ export default function ClientInvoicesPage() {
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", pt: 2, borderTop: "1px dashed #cbd5e1" }}>
                 <Box>
                   <Typography variant="h6" fontWeight={800} sx={{ fontStyle: "italic", color: "#0f172a" }}>
-                    Thank you for your business!
+                    {resolveTemplateText(template?.thankYouMessage || "Thank you for your business!", selectedInvoice, summaryCurrency, template)}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-                    For billing support or payment confirmation: {template?.companyEmail || "contact@webliix.com"} | {template?.companyPhone || "+91 93101 81569"}
+                    {template?.signatoryName ? `${template.signatoryName} • ` : ""}For billing support or payment confirmation: {template?.companyEmail || "contact@webliix.com"} | {template?.companyPhone || "+91 93101 81569"}
                   </Typography>
                 </Box>
                 
@@ -630,11 +732,12 @@ export default function ClientInvoicesPage() {
               {/* Official Footer */}
               <Box sx={{ textAlign: "center", pt: 1, borderTop: `2px solid ${template?.accentColor || "#0f172a"}` }}>
                 <Typography variant="caption" fontWeight={700} color="#334155" sx={{ display: "block" }}>
-                  {resolveTemplateText(template?.footerText, selectedInvoice, summaryCurrency) ||
+                  {resolveTemplateText(template?.footerText, selectedInvoice, summaryCurrency, template) ||
                     `${template?.companyAddress || "B-34, Galaxy Blue Sapphire Plaza, Greater Noida West Sector 4, Uttar Pradesh 201305"} | ${template?.companyEmail || "contact@webliix.com"} | ${template?.companyPhone || "+91 93101 81569"} | ${template?.companyWebsite || "webliix.com"}`}
                 </Typography>
               </Box>
             </Box>
+            )
           ) : null}
         </DialogContent>
         <DialogActions sx={{ p: 2.5, "@media print": { display: "none" } }}>

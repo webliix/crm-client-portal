@@ -67,9 +67,11 @@ export default function ClientProfilePage() {
   const [sessions, setSessions] = useState<ClientSessionItem[]>([]);
   const [loginActivity, setLoginActivity] = useState<ClientLoginActivityItem[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
 
   const loadSessionData = async () => {
     setLoadingSessions(true);
+    setSessionsError(null);
     try {
       const [sessList, actList] = await Promise.all([
         authService.getActiveSessions(),
@@ -77,6 +79,8 @@ export default function ClientProfilePage() {
       ]);
       setSessions(sessList);
       setLoginActivity(actList);
+    } catch (err: any) {
+      setSessionsError(err?.response?.data?.message || "Unable to load active sessions right now.");
     } finally {
       setLoadingSessions(false);
     }
@@ -782,6 +786,12 @@ export default function ClientProfilePage() {
               </Box>
               <Divider sx={{ mb: 2.5 }} />
 
+              {sessionsError && (
+                <Alert severity="error" sx={{ mb: 2, borderRadius: tokens.borderRadius.md }}>
+                  {sessionsError}
+                </Alert>
+              )}
+
               {sessions.length === 0 ? (
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                   No active tracked sessions yet. Your next sign-in will appear here automatically.
@@ -808,24 +818,29 @@ export default function ClientProfilePage() {
                           <Typography variant="body2" fontWeight={700}>
                             {s.deviceName || "Desktop"} ({s.os}) — {s.browser}
                           </Typography>
-                          {s.current && <Chip label="CURRENT" size="small" color="success" sx={{ height: 20, fontWeight: 700 }} />}
+                          <Chip label={s.portal || "CLIENT"} size="small" variant="outlined" sx={{ height: 20, fontWeight: 700, fontSize: "0.7rem" }} />
+                          {s.current && <Chip label="CURRENT SESSION" size="small" color="success" sx={{ height: 20, fontWeight: 700 }} />}
                         </Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          IP: {s.ipAddress} • Active {formatClientDateTime(s.lastActiveAt, timezone)}
+                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.4 }}>
+                          Location: {s.location || "Network Location"} • IP: {s.ipAddress} • Active {formatClientDateTime(s.lastActiveAt, timezone)}
                         </Typography>
                       </Box>
-                      {!s.current && (
-                        <Button
-                          size="small"
-                          color="error"
-                          onClick={async () => {
-                            await authService.revokeSession(s.id);
-                            loadSessionData();
-                          }}
-                        >
-                          Revoke
-                        </Button>
-                      )}
+                      <Button
+                        size="small"
+                        color="error"
+                        variant={s.current ? "outlined" : "text"}
+                        onClick={async () => {
+                          await authService.revokeSession(s.id);
+                          if (s.current) {
+                            authService.logout();
+                            navigate("/login", { replace: true });
+                            return;
+                          }
+                          loadSessionData();
+                        }}
+                      >
+                        {s.current ? "Log Out Session" : "Terminate"}
+                      </Button>
                     </Box>
                   ))}
                 </Box>

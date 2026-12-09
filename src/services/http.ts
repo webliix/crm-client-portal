@@ -8,11 +8,14 @@ export const http = axios.create({
   timeout: 30000,
   headers: {
     "Content-Type": "application/json",
+    "X-Portal": "CLIENT",
   },
 });
 
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem("client_token");
+  config.headers = config.headers ?? ({} as any);
+  config.headers["X-Portal"] = "CLIENT";
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -22,15 +25,13 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Only redirect if 401 and not an explicit auth endpoint call
     if (error.response?.status === 401) {
       const url = error.config?.url || "";
-      if (!url.includes("/login") && !url.includes("/register")) {
-        console.warn("Session unauthorized or expired for client endpoint:", url);
+      if (!url.includes("/login") && !url.includes("/register") && !url.includes("/forgot-password")) {
         localStorage.removeItem("client_token");
         localStorage.removeItem("client_user");
         if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
-          window.location.href = "/login";
+          window.location.replace("/login");
         }
       }
     }
