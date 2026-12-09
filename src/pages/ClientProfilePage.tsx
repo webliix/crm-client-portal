@@ -194,7 +194,7 @@ export default function ClientProfilePage() {
           borderRadius: tokens.borderRadius.xl,
           border: `1px solid ${tokens.colors.secondary[200]}`,
           mb: 4,
-          background: `linear-gradient(135deg, #ffffff 0%, ${tokens.colors.primary[50]} 100%)`,
+          backgroundColor: "#ffffff",
           boxShadow: tokens.shadows.sm,
         }}
       >
@@ -521,7 +521,7 @@ export default function ClientProfilePage() {
                 </Avatar>
                 <Box>
                   <Typography variant="h5" fontWeight={800} sx={{ color: "#9333ea" }}>
-                    {totalContractBudget > 0 ? `₹${totalContractBudget.toLocaleString("en-IN")}` : "Enterprise"}
+                    {totalContractBudget > 0 ? formatClientCurrency(totalContractBudget, user?.preferredCurrency) : "Enterprise"}
                   </Typography>
                   <Typography variant="caption" sx={{ color: "#64748b", fontWeight: 600 }}>
                     Total Contract Value

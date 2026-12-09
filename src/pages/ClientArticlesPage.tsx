@@ -277,16 +277,26 @@ export default function ClientArticlesPage() {
             </Typography>
           </Box>
 
-          <Box component="form" onSubmit={handleSubscribe} sx={{ display: "flex", gap: 1.5, width: { xs: "100%", md: "auto" } }}>
+          <Box
+            component="form"
+            onSubmit={handleSubscribe}
+            sx={{
+              display: "flex",
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
+              width: { xs: "100%", md: "auto" },
+            }}
+          >
             <TextField
               size="small"
               placeholder="Enter your email address"
               type="email"
               required
+              fullWidth
               value={subscribeEmail}
               onChange={(e) => setSubscribeEmail(e.target.value)}
               sx={{
-                minWidth: { xs: "100%", sm: 260 },
+                minWidth: { xs: 0, sm: 260 },
                 "& .MuiOutlinedInput-root": { borderRadius: "6px" },
               }}
             />

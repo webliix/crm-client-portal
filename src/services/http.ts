@@ -27,6 +27,11 @@ http.interceptors.response.use(
       const url = error.config?.url || "";
       if (!url.includes("/login") && !url.includes("/register")) {
         console.warn("Session unauthorized or expired for client endpoint:", url);
+        localStorage.removeItem("client_token");
+        localStorage.removeItem("client_user");
+        if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
+          window.location.href = "/login";
+        }
       }
     }
     return Promise.reject(error);

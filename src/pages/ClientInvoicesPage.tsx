@@ -26,23 +26,54 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { tokens } from "../theme/tokens";
-import { authService } from "../services/authService";
-import { invoiceApi, type ClientInvoice } from "../services/invoiceApi";
+import { authService, useClientUser } from "../services/authService";
+import { invoiceApi, type ClientInvoice, type ClientInvoiceTemplate } from "../services/invoiceApi";
 import { formatClientCurrency, formatClientDate } from "../utils/localization";
 import { BrandLoader } from "../components/common/BrandLoader";
 import { ClientKpiSkeleton, ClientFadeWebliixLoader } from "../components/common/ClientSkeleton";
 import { GeometricBadge } from "../components/common/PortalIllustrations";
 
+function resolveTemplateText(raw: string | undefined, inv: ClientInvoice, fallbackCur: string): string {
+  if (!raw) return "";
+  const cur = (inv.currency || fallbackCur || "INR").toUpperCase();
+  const fmt = (v?: number) => formatClientCurrency(v ?? 0, cur);
+  const map: Record<string, string> = {
+    "{{INVOICE_NUMBER}}": inv.invoiceNumber || "DRAFT",
+    "{{INVOICE_STATUS}}": inv.status || "DRAFT",
+    "{{PROJECT_NAME}}": inv.projectName || inv.project?.projectName || "Engineering Services",
+    "{{PROJECT_CODE}}": inv.projectCode || "",
+    "{{CUSTOMER_COMPANY}}": inv.customerCompanyName || inv.customerName || "Webliix Client",
+    "{{CUSTOMER_NAME}}": inv.customerName || inv.customerCompanyName || "Authorized Signatory",
+    "{{CUSTOMER_ID}}": String(inv.customerId || inv.id),
+    "{{CURRENCY}}": cur,
+    "{{TOTAL_AMOUNT}}": fmt(inv.totalAmount),
+    "{{PAID_AMOUNT}}": fmt(inv.paidAmount),
+    "{{PENDING_AMOUNT}}": fmt(inv.pendingAmount ?? Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0))),
+    "{{ISSUE_DATE}}": inv.issueDate ? formatClientDate(inv.issueDate) : "N/A",
+    "{{DUE_DATE}}": inv.dueDate ? formatClientDate(inv.dueDate) : "Upon Receipt",
+  };
+  let text = raw;
+  Object.entries(map).forEach(([k, v]) => {
+    text = text.split(k).join(v);
+  });
+  return text;
+}
+
 export default function ClientInvoicesPage() {
-  const user = authService.getCurrentUser();
+  const user = useClientUser();
   const [invoices, setInvoices] = useState<ClientInvoice[]>([]);
+  const [template, setTemplate] = useState<ClientInvoiceTemplate | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedInvoice, setSelectedInvoice] = useState<ClientInvoice | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
 
   useEffect(() => {
-    invoiceApi.getMyInvoices().then((data) => {
+    Promise.all([
+      invoiceApi.getMyInvoices(),
+      invoiceApi.getInvoiceTemplate(),
+    ]).then(([data, tpl]) => {
       setInvoices(data);
+      if (tpl) setTemplate(tpl);
       setLoading(false);
     });
   }, []);
@@ -358,29 +389,55 @@ export default function ClientInvoicesPage() {
               {/* ========================================================= */}
               {/* EXACT WEBLIIX OFFICIAL INVOICE TEMPLATE (PDF MATCH)        */}
               {/* ========================================================= */}
-              {/* Header: Logo and Invoice Date */}
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", pb: 1.5, borderBottom: "2px solid #0f172a" }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Box
-                    component="img"
-                    src="https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"
-                    alt="Webliix Logo"
-                    sx={{ height: 48, maxWidth: 190, objectFit: "contain" }}
-                  />
-                  
+              {/* Header: Logo, Template Info and Invoice Date */}
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", pb: 1.5, borderBottom: `2px solid ${template?.accentColor || "#0f172a"}` }}>
+                <Box>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                    <Box
+                      component="img"
+                      src="https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"
+                      alt={template?.companyName || "Webliix Logo"}
+                      sx={{ height: 46, maxWidth: 180, objectFit: "contain" }}
+                    />
+                    {template?.companyName && (
+                      <Box>
+                        <Typography variant="subtitle1" fontWeight={900} color={template?.accentColor || "#0f172a"}>
+                          {template.companyName}
+                        </Typography>
+                        {template.companyTagline && (
+                          <Typography variant="caption" color="text.secondary" display="block">
+                            {template.companyTagline}
+                          </Typography>
+                        )}
+                      </Box>
+                    )}
+                  </Box>
+                  {template?.showTaxRegistration !== false && template?.taxRegistrationNumber && (
+                    <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ display: "block", mt: 0.75 }}>
+                      {template.taxLabel || "Tax ID"}: {template.taxRegistrationNumber}
+                    </Typography>
+                  )}
                 </Box>
                 <Box sx={{ textAlign: "right" }}>
-                  <Typography variant="body2" fontWeight={800} color="#0f172a">
+                  <Typography variant="body2" fontWeight={800} color={template?.accentColor || "#0f172a"}>
                     DATE: {formatClientDate(selectedInvoice.issueDate || new Date(), user?.timezone)}
+                  </Typography>
+                  <Typography variant="caption" fontWeight={700} color="text.secondary">
+                    CURRENCY: {(selectedInvoice.currency || summaryCurrency).toUpperCase()}
                   </Typography>
                 </Box>
               </Box>
 
               {/* Invoice Title */}
               <Box sx={{ textAlign: "center", my: 1 }}>
-                <Typography variant="h4" fontWeight={900} letterSpacing="0.05em" sx={{ color: "#0f172a" }}>
-                  INVOICE #{selectedInvoice.invoiceNumber || "0154"}
+                <Typography variant="h4" fontWeight={900} letterSpacing="0.05em" sx={{ color: template?.accentColor || "#0f172a" }}>
+                  {resolveTemplateText(template?.titleText || "INVOICE #{{INVOICE_NUMBER}}", selectedInvoice, summaryCurrency)}
                 </Typography>
+                {template?.headerNote && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                    {resolveTemplateText(template.headerNote, selectedInvoice, summaryCurrency)}
+                  </Typography>
+                )}
               </Box>
 
               {/* Bill to / Ship to Grid */}
@@ -493,8 +550,15 @@ export default function ClientInvoicesPage() {
                     Notes & Terms of Service:
                   </Typography>
                   <Typography variant="body2" color="#334155" sx={{ whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
-                    {selectedInvoice.notes || "Payment is due per project milestone delivery. For wire transfers or queries, contact billing at contact@webliix.com."}
+                    {selectedInvoice.notes ||
+                      resolveTemplateText(template?.paymentInstructions, selectedInvoice, summaryCurrency) ||
+                      "Payment is due per project milestone delivery. For wire transfers or queries, contact billing at contact@webliix.com."}
                   </Typography>
+                  {template?.termsAndConditions && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1, whiteSpace: "pre-wrap" }}>
+                      {resolveTemplateText(template.termsAndConditions, selectedInvoice, summaryCurrency)}
+                    </Typography>
+                  )}
                   {selectedInvoice.projectName && (
                     <Box sx={{ mt: 1.5, pt: 1, borderTop: "1px dashed #cbd5e1" }}>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
@@ -557,16 +621,17 @@ export default function ClientInvoicesPage() {
                     Thank you for your business!
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-                    For billing support or payment confirmation: contact@webliix.com | +91 93101 81569
+                    For billing support or payment confirmation: {template?.companyEmail || "contact@webliix.com"} | {template?.companyPhone || "+91 93101 81569"}
                   </Typography>
                 </Box>
                 
               </Box>
 
               {/* Official Footer */}
-              <Box sx={{ textAlign: "center", pt: 1, borderTop: "2px solid #0f172a" }}>
+              <Box sx={{ textAlign: "center", pt: 1, borderTop: `2px solid ${template?.accentColor || "#0f172a"}` }}>
                 <Typography variant="caption" fontWeight={700} color="#334155" sx={{ display: "block" }}>
-                  B-34, Galaxy Blue Sapphire Plaza, Greater Noida West Sector 4, Uttar Pradesh 201305 | contact@webliix.com | +91 93101 81569 | webliix.com
+                  {resolveTemplateText(template?.footerText, selectedInvoice, summaryCurrency) ||
+                    `${template?.companyAddress || "B-34, Galaxy Blue Sapphire Plaza, Greater Noida West Sector 4, Uttar Pradesh 201305"} | ${template?.companyEmail || "contact@webliix.com"} | ${template?.companyPhone || "+91 93101 81569"} | ${template?.companyWebsite || "webliix.com"}`}
                 </Typography>
               </Box>
             </Box>

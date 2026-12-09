@@ -56,9 +56,10 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   // Quick New Project Inquiry Modal
   const [openNewProjectModal, setOpenNewProjectModal] = useState(false);
   const [inquiryTitle, setInquiryTitle] = useState("");
-  const [inquiryType, setInquiryType] = useState("NEW_PROJECT");
+  const [inquiryType, setInquiryType] = useState("WEB_DEVELOPMENT");
   const [inquiryDetails, setInquiryDetails] = useState("");
   const [submittingInquiry, setSubmittingInquiry] = useState(false);
+  const [inquiryError, setInquiryError] = useState<string | null>(null);
 
   const loadNotifications = () => {
     notificationApi
@@ -94,18 +95,20 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   const handleCreateInquiry = async () => {
     if (!inquiryTitle.trim() || !inquiryDetails.trim()) return;
     setSubmittingInquiry(true);
+    setInquiryError(null);
     try {
+      const mappedCategory = inquiryType === "FEATURE_REQUEST" ? "FEATURE_REQUEST" : "SUPPORT";
       await ticketApi.createTicket(
-        `[${inquiryType}] ${inquiryTitle}`,
-        inquiryDetails,
-        "PROJECT_INQUIRY"
+        `[${inquiryType}] ${inquiryTitle.trim()}`,
+        inquiryDetails.trim(),
+        mappedCategory
       );
       setOpenNewProjectModal(false);
       setInquiryTitle("");
       setInquiryDetails("");
       navigate("/tickets");
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setInquiryError(err?.response?.data?.message || "Failed to submit inquiry. Please try again.");
     } finally {
       setSubmittingInquiry(false);
     }
@@ -474,6 +477,11 @@ export function ClientLayout({ children }: ClientLayoutProps) {
           <DialogTitle sx={{ fontWeight: 800, color: "#0f172a", pb: 1 }}>Request New Service or Project</DialogTitle>
           <DialogContent dividers sx={{ borderColor: "#f1f5f9" }}>
             <Box sx={{ display: "grid", gap: 2.5, pt: 1 }}>
+              {inquiryError && (
+                <Box sx={{ p: 1.5, borderRadius: "6px", bgcolor: "#fef2f2", color: "#b91c1c", fontSize: "0.85rem", fontWeight: 600 }}>
+                  {inquiryError}
+                </Box>
+              )}
               <TextField
                 select
                 label="Service Category"

@@ -20,14 +20,22 @@ export function getExternalArticleUrl(slug?: string): string {
   return slug ? `${base}/blog/${slug}` : `${base}/blog`;
 }
 
+function normalizeArticle(raw: any): ClientArticle {
+  return {
+    ...raw,
+    excerpt: raw.excerpt || raw.summary || "",
+    coverImage: raw.coverImage || raw.coverImageUrl || undefined,
+    readTimeMinutes: raw.readTimeMinutes ?? raw.readingTimeMinutes ?? undefined,
+  };
+}
+
 export const articleApi = {
   async getPublishedArticles(): Promise<ClientArticle[]> {
     try {
       const res = await http.get("/api/v1/public/blogs");
       const data = res.data?.data;
-      if (Array.isArray(data)) return data;
-      if (Array.isArray(data?.content)) return data.content;
-      return [];
+      const list = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
+      return list.map(normalizeArticle);
     } catch {
       return [];
     }
@@ -37,8 +45,7 @@ export const articleApi = {
     try {
       const res = await http.get("/api/v1/public/blogs/featured");
       const data = res.data?.data;
-      if (Array.isArray(data)) return data;
-      return [];
+      return Array.isArray(data) ? data.map(normalizeArticle) : [];
     } catch {
       return [];
     }
@@ -47,7 +54,7 @@ export const articleApi = {
   async getArticleBySlug(slug: string): Promise<ClientArticle | null> {
     try {
       const res = await http.get(`/api/v1/public/blogs/${slug}`);
-      return res.data?.data ?? null;
+      return res.data?.data ? normalizeArticle(res.data.data) : null;
     } catch {
       return null;
     }

@@ -39,6 +39,27 @@ export interface ClientInvoice {
   };
 }
 
+export interface ClientInvoiceTemplate {
+  companyName: string;
+  companyTagline?: string;
+  companyEmail?: string;
+  companyPhone?: string;
+  companyWebsite?: string;
+  companyAddress?: string;
+  taxLabel?: string;
+  taxRegistrationNumber?: string;
+  accentColor?: string;
+  titleText?: string;
+  headerNote?: string;
+  paymentInstructions?: string;
+  termsAndConditions?: string;
+  footerText?: string;
+  showProjectDetails?: boolean;
+  showExchangeRateNote?: boolean;
+  showCustomerAddress?: boolean;
+  showTaxRegistration?: boolean;
+}
+
 export interface ProjectBillingSummary {
   projectId: number;
   projectCode: string;
@@ -46,6 +67,7 @@ export interface ProjectBillingSummary {
   customerId: number;
   customerName: string;
   customerCompanyName: string;
+  currency?: string;
   budget: number;
   totalBilled: number;
   totalPaid: number;
@@ -81,6 +103,15 @@ export const invoiceApi = {
   async getProjectBilling(projectId: number | string): Promise<ProjectBillingSummary | null> {
     try {
       const res = await http.get(`/api/v1/projects/${projectId}/billing`);
+      return res.data?.data ?? null;
+    } catch {
+      return null;
+    }
+  },
+
+  async getInvoiceTemplate(): Promise<ClientInvoiceTemplate | null> {
+    try {
+      const res = await http.get("/api/v1/invoices/template");
       return res.data?.data ?? null;
     } catch {
       return null;

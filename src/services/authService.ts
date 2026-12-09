@@ -1,4 +1,23 @@
+import { useEffect, useState } from "react";
 import { http } from "./http";
+
+export const CLIENT_USER_UPDATED_EVENT = "webliix:client-user-updated";
+
+export function useClientUser(): ClientUser | null {
+  const [user, setUser] = useState<ClientUser | null>(() => authService.getCurrentUser());
+
+  useEffect(() => {
+    const sync = () => setUser(authService.getCurrentUser());
+    window.addEventListener(CLIENT_USER_UPDATED_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CLIENT_USER_UPDATED_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  return user;
+}
 
 export interface ClientUser {
   id?: number;
@@ -52,6 +71,7 @@ export const authService = {
     if (token) {
       localStorage.setItem("client_token", token);
       localStorage.setItem("client_user", JSON.stringify(user));
+      window.dispatchEvent(new Event(CLIENT_USER_UPDATED_EVENT));
     }
 
     return { token, user };
@@ -67,6 +87,7 @@ export const authService = {
           name: (data.firstName ? `${data.firstName} ${data.lastName || ""}` : data.email.split("@")[0]).trim(),
         };
         localStorage.setItem("client_user", JSON.stringify(user));
+        window.dispatchEvent(new Event(CLIENT_USER_UPDATED_EVENT));
         return user;
       }
     } catch {
@@ -85,6 +106,7 @@ export const authService = {
           name: (data.firstName ? `${data.firstName} ${data.lastName || ""}` : data.email.split("@")[0]).trim(),
         };
         localStorage.setItem("client_user", JSON.stringify(user));
+        window.dispatchEvent(new Event(CLIENT_USER_UPDATED_EVENT));
         return user;
       }
     } catch (err) {
@@ -103,7 +125,11 @@ export const authService = {
   },
 
   async forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
-    const res = await http.post("/api/v1/auth/forgot-password", { email });
+    const res = await http.post("/api/v1/auth/forgot-password", {
+      email,
+      portal: "CLIENT",
+      resetBaseUrl: `${window.location.origin}/login`,
+    });
     return {
       success: res.data?.success ?? true,
       message: res.data?.message || res.data?.data || "Verification code sent to your email address.",
@@ -139,8 +165,10 @@ export const authService = {
   },
 
   logout(): void {
+    http.post("/api/v1/auth/logout").catch(() => {});
     localStorage.removeItem("client_token");
     localStorage.removeItem("client_user");
+    window.dispatchEvent(new Event(CLIENT_USER_UPDATED_EVENT));
   },
 
   isAuthenticated(): boolean {

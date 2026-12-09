@@ -753,10 +753,10 @@ export default function ClientTicketsPage() {
                 onChange={(e) => setNewCategory(e.target.value)}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "6px" } }}
               >
-                <MenuItem value="SUPPORT">General Support & Technical</MenuItem>
-                <MenuItem value="BILLING">Billing & Invoice Query</MenuItem>
-                <MenuItem value="FEATURE">Feature Request / Revision</MenuItem>
-                <MenuItem value="BUG">Bug Report & Incident</MenuItem>
+                <MenuItem value="SUPPORT">General Support &amp; Technical</MenuItem>
+                <MenuItem value="BILLING">Billing &amp; Invoice Query</MenuItem>
+                <MenuItem value="FEATURE_REQUEST">Feature Request / Revision</MenuItem>
+                <MenuItem value="BUG">Bug Report &amp; Incident</MenuItem>
               </TextField>
 
               <TextField

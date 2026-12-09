@@ -49,7 +49,10 @@ export default function ClientLiveChatPage() {
     if (!silent) setLoadingMessages(true);
     try {
       const data = await projectApi.getComments(projectId);
-      setMessages(data || []);
+      const sorted = Array.isArray(data)
+        ? [...data].sort((a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime())
+        : [];
+      setMessages(sorted);
     } catch (err) {
       console.error("Failed to fetch project comments", err);
     } finally {

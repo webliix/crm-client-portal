@@ -16,7 +16,7 @@ export const tokens = {
       light: "#818cf8",
       dark: "#4f46e5",
       contrastText: "#ffffff",
-      gradient: "linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)",
+      gradient: "#4f46e5",
       glow: "rgba(99, 102, 241, 0.15)",
     },
     secondary: {

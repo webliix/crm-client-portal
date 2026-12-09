@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Card from "@mui/material/Card";
@@ -30,19 +30,23 @@ import { authService } from "../services/authService";
 
 export default function ClientLoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialResetEmail = searchParams.get("email") || "";
+  const initialResetToken = searchParams.get("resetToken") || "";
+
+  const [email, setEmail] = useState(initialResetEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Forgot Password Modal State
-  const [forgotModalOpen, setForgotModalOpen] = useState(false);
-  const [resetEmail, setResetEmail] = useState("");
+  const [forgotModalOpen, setForgotModalOpen] = useState(Boolean(initialResetEmail && initialResetToken));
+  const [resetEmail, setResetEmail] = useState(initialResetEmail);
   const [otpCode, setOtpCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [resetToken, setResetToken] = useState("");
-  const [resetStep, setResetStep] = useState<"EMAIL" | "OTP">("EMAIL");
+  const [resetToken, setResetToken] = useState(initialResetToken);
+  const [resetStep, setResetStep] = useState<"EMAIL" | "OTP">(initialResetEmail && initialResetToken ? "OTP" : "EMAIL");
   const [resetLoading, setResetLoading] = useState(false);
   const [resetMsg, setResetMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -89,7 +93,7 @@ export default function ClientLoginPage() {
 
   const handleVerifyOtpAndReset = async (e: FormEvent) => {
     e.preventDefault();
-    if (!otpCode.trim() || !newPassword) return;
+    if ((!resetToken && !otpCode.trim()) || !newPassword) return;
     if (newPassword.length < 6) {
       setResetMsg({ type: "error", text: "New password must be at least 6 characters long." });
       return;
@@ -303,7 +307,6 @@ export default function ClientLoginPage() {
             color: "#ffffff",
             position: "relative",
             overflow: "hidden",
-            backgroundImage: "radial-gradient(circle at top right, rgba(99, 102, 241, 0.15), transparent 60%)",
           }}
         >
           {/* Top Branding Pill */}
@@ -418,16 +421,20 @@ export default function ClientLoginPage() {
           ) : (
             <Box component="form" onSubmit={handleVerifyOtpAndReset} sx={{ display: "grid", gap: 2, pt: 1 }}>
               <Typography variant="body2" color="text.secondary">
-                Enter the 6-digit verification code sent to <strong>{resetEmail}</strong> and specify your new password.
+                {resetToken
+                  ? `Direct reset link verified for ${resetEmail}. Choose a new password below.`
+                  : <>Enter the 6-digit verification code sent to <strong>{resetEmail}</strong> and specify your new password.</>}
               </Typography>
-              <TextField
-                label="6-Digit OTP Code"
-                fullWidth
-                required
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="123456"
-              />
+              {!resetToken && (
+                <TextField
+                  label="6-Digit OTP Code"
+                  fullWidth
+                  required
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  placeholder="123456"
+                />
+              )}
               <TextField
                 label="New Password"
                 type="password"
@@ -440,7 +447,7 @@ export default function ClientLoginPage() {
               <Button
                 type="submit"
                 variant="contained"
-                disabled={resetLoading || !otpCode.trim() || !newPassword}
+                disabled={resetLoading || (!resetToken && !otpCode.trim()) || !newPassword}
                 sx={{
                   py: 1.2,
                   bgcolor: tokens.colors.primary.main,

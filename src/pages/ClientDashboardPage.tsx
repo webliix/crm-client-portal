@@ -28,7 +28,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
 import { tokens } from "../theme/tokens";
-import { authService } from "../services/authService";
+import { authService, useClientUser } from "../services/authService";
 import { projectApi, type ClientProject } from "../services/projectApi";
 import { invoiceApi, type ClientInvoice } from "../services/invoiceApi";
 import { ticketApi, type ClientTicket } from "../services/ticketApi";
@@ -39,7 +39,7 @@ import { ClientDashboardSkeleton } from "../components/common/ClientSkeleton";
 
 export default function ClientDashboardPage() {
   const navigate = useNavigate();
-  const user = authService.getCurrentUser();
+  const user = useClientUser();
   const clientName = user?.firstName
     ? `${user.firstName} ${user.lastName || ""}`.trim()
     : user?.name || "Valued Client";
@@ -119,7 +119,7 @@ export default function ClientDashboardPage() {
           alignItems: { xs: "flex-start", md: "center" },
           gap: 2.5,
           boxShadow: tokens.shadows.card,
-          backgroundImage: "linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(248,250,252,0.8) 100%)",
+          backgroundColor: "#ffffff",
         }}
       >
         <Box>
@@ -337,7 +337,7 @@ export default function ClientDashboardPage() {
         ) : (
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: `repeat(${Math.min(displayProjects.length, 3)}, 1fr)` }, gap: 2.5 }}>
             {displayProjects.map((proj) => {
-              const progress = proj.progressPercentage ?? (proj.status === "COMPLETED" ? 100 : 35);
+              const progress = proj.progressPercentage ?? (proj.status === "COMPLETED" ? 100 : 0);
               const statusStyle = getStatusColor(proj.status);
               return (
                 <Card
@@ -577,8 +577,7 @@ export default function ClientDashboardPage() {
                     p: 2,
                     borderRadius: "10px",
                     border: `1px solid #e0e7ff`,
-                    bgcolor: "#fdfefe",
-                    background: "linear-gradient(135deg, #ffffff 0%, #f5f8ff 100%)",
+                    bgcolor: "#f8fafc",
                     display: "flex",
                     flexDirection: "column",
                     gap: 1.25,

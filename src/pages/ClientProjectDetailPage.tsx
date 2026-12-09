@@ -178,19 +178,19 @@ export default function ClientProjectDetailPage() {
           <div class="meta-grid">
             <div class="meta-item">
               <div class="meta-label">Contract Budget</div>
-              <div class="meta-value">${billing?.budget ? `₹${billing.budget.toLocaleString()}` : "Custom Scope"}</div>
+              <div class="meta-value">${billing?.budget ? formatClientCurrency(billing.budget, preferredCurrency(project)) : "Custom Scope"}</div>
             </div>
             <div class="meta-item">
               <div class="meta-label">Total Billed</div>
-              <div class="meta-value">₹${(billing?.totalBilled ?? 0).toLocaleString()}</div>
+              <div class="meta-value">${formatClientCurrency(billing?.totalBilled ?? 0, preferredCurrency(project))}</div>
             </div>
             <div class="meta-item">
               <div class="meta-label">Total Paid</div>
-              <div class="meta-value" style="color: #16a34a;">₹${(billing?.totalPaid ?? 0).toLocaleString()}</div>
+              <div class="meta-value" style="color: #16a34a;">${formatClientCurrency(billing?.totalPaid ?? 0, preferredCurrency(project))}</div>
             </div>
             <div class="meta-item">
               <div class="meta-label">Remaining Contract Balance</div>
-              <div class="meta-value" style="color: #b45309;">₹${(billing?.remainingProjectBalance ?? 0).toLocaleString()}</div>
+              <div class="meta-value" style="color: #b45309;">${formatClientCurrency(billing?.remainingProjectBalance ?? 0, preferredCurrency(project))}</div>
             </div>
           </div>
         </div>
@@ -258,7 +258,7 @@ export default function ClientProjectDetailPage() {
           borderRadius: tokens.borderRadius.lg,
           border: `1px solid ${tokens.colors.secondary[200]}`,
           mb: 4,
-          background: `linear-gradient(135deg, #ffffff 0%, ${tokens.colors.primary[50]} 100%)`,
+          backgroundColor: "#ffffff",
         }}
       >
         <CardContent sx={{ p: { xs: 3, md: 4 } }}>
@@ -526,7 +526,7 @@ export default function ClientProjectDetailPage() {
                         {log.workUnits || log.hoursWorked ? `${log.workUnits || log.hoursWorked} hrs/units` : "—"}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: "nowrap", fontWeight: 700, color: (log.workCost && Number(log.workCost) > 0) ? tokens.colors.primary[700] : "text.secondary" }}>
-                        {(log.workCost && Number(log.workCost) > 0) ? `₹${Number(log.workCost).toLocaleString()}` : "Included in milestone"}
+                        {(log.workCost && Number(log.workCost) > 0) ? formatClientCurrency(Number(log.workCost), preferredCurrency(project)) : "Included in milestone"}
                       </TableCell>
                       <TableCell>
                         <Chip

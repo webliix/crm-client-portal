@@ -111,7 +111,7 @@ export default function ClientOffersPage() {
           borderRadius: tokens.borderRadius.xl,
           border: `1px solid ${tokens.colors.primary[200]}`,
           mb: 4,
-          background: `linear-gradient(135deg, ${tokens.colors.primary[50]} 0%, #ffffff 50%, ${tokens.colors.primary[100]} 100%)`,
+          backgroundColor: tokens.colors.primary[50],
           boxShadow: tokens.shadows.md,
         }}
       >
