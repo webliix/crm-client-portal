@@ -18,7 +18,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
 import { tokens } from "../theme/tokens";
 import { articleApi, getExternalArticleUrl, type ClientArticle } from "../services/articleApi";
-import { ClientFadeWebliixLoader } from "../components/common/ClientSkeleton";
+import { BrandLoader } from "../components/common/BrandLoader";
 import { IsometricCubeIllustration } from "../components/common/PortalIllustrations";
 
 export default function ClientArticlesPage() {
@@ -64,7 +64,7 @@ export default function ClientArticlesPage() {
   if (loading) {
     return (
       <Box sx={{ py: 10, textAlign: "center" }}>
-        <ClientFadeWebliixLoader message="Loading public blog articles & guidelines..." size="medium" />
+        <BrandLoader message="Loading public blog articles & guidelines..." />
       </Box>
     );
   }
@@ -98,22 +98,22 @@ export default function ClientArticlesPage() {
           <IsometricCubeIllustration width="100%" height="100%" />
         </Box>
 
-        <Box sx={{ position: "relative", zIndex: 2, maxWidth: 620 }}>
+        <Box sx={{ position: "relative", zIndex: 2, maxWidth: 640 }}>
           <Chip
-            label="External Blog & Guidelines"
+            label="Webliix Knowledge Hub"
             size="small"
-            sx={{ bgcolor: "rgba(255,255,255,0.15)", color: "#ffffff", fontWeight: 800, mb: 1.5, borderRadius: "4px" }}
+            sx={{ bgcolor: "rgba(255,255,255,0.15)", color: "#ffffff", fontWeight: 700, mb: 1.5, borderRadius: "6px" }}
           />
           <Typography
             variant="h4"
-            fontWeight={900}
-            letterSpacing="-0.03em"
+            fontWeight={800}
+            letterSpacing="-0.02em"
             sx={{ color: "#ffffff", fontSize: { xs: "1.5rem", md: "2.1rem" }, mb: 1.5 }}
           >
-            Engineering Guidelines & Industry News
+            Insights, Updates & Ideas
           </Typography>
           <Typography variant="body1" sx={{ color: "#cbd5e1", lineHeight: 1.6, mb: 3 }}>
-            All whitepapers, design principles, and technical articles are published directly on our public blog platform.
+            Explore useful insights, website tips, technology updates and ideas to help your business grow.
           </Typography>
 
           <Button
@@ -126,8 +126,8 @@ export default function ClientArticlesPage() {
             sx={{
               bgcolor: "#ffffff",
               color: "#0f172a",
-              fontWeight: 800,
-              borderRadius: "6px",
+              fontWeight: 700,
+              borderRadius: "8px",
               px: 2.75,
               py: 1.1,
               textTransform: "none",
@@ -142,7 +142,7 @@ export default function ClientArticlesPage() {
 
       {/* Articles Grid - Square Cards linking to external site */}
       {articles.length === 0 ? (
-        <Card sx={{ p: 5, textAlign: "center", borderRadius: "3px", border: "1px solid #e2e8f0", bgcolor: "#ffffff" }}>
+        <Card sx={{ p: 5, textAlign: "center", borderRadius: "8px", border: "1px solid #e2e8f0", bgcolor: "#ffffff" }}>
           <ArticleOutlinedIcon sx={{ fontSize: 48, color: "#94a3b8", mb: 1.5 }} />
           <Typography variant="h6" fontWeight={800} color="#0f172a" gutterBottom>
             Official Articles Published on Webliix Blog
@@ -157,7 +157,7 @@ export default function ClientArticlesPage() {
             target="_blank"
             rel="noopener noreferrer"
             endIcon={<OpenInNewIcon fontSize="small" />}
-            sx={{ bgcolor: "#0f172a", borderRadius: "3px", textTransform: "none", fontWeight: 800 }}
+            sx={{ bgcolor: "#0f172a", borderRadius: "8px", textTransform: "none", fontWeight: 800 }}
           >
             Open Webliix Blog
           </Button>
@@ -169,7 +169,7 @@ export default function ClientArticlesPage() {
               key={item.id}
               onClick={() => handleOpenExternal(item.slug)}
               sx={{
-                borderRadius: "3px",
+                borderRadius: "8px",
                 border: "1px solid #e2e8f0",
                 bgcolor: "#ffffff",
                 cursor: "pointer",

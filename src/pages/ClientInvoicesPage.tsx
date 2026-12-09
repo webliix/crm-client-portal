@@ -5,6 +5,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import Button from "@mui/material/Button";
+import Avatar from "@mui/material/Avatar";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -70,14 +71,14 @@ export default function ClientInvoicesPage() {
     <Box sx={{ p: { xs: 2.5, md: 4 } }}>
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" fontWeight={800} color={tokens.colors.secondary[900]} gutterBottom>
-          Invoices & Billing Portal
+          Your billing, all in one place.
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Track payments, pending invoice balances, and official billing statements.
+          Review invoices, track payments and access your billing history.
         </Typography>
       </Box>
 
-      {/* KPI Cards in Reference Pastel Style */}
+      {/* KPI Cards in Webliix Modern Style */}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: 3, mb: 4 }}>
         {loading ? (
           <>
@@ -89,22 +90,35 @@ export default function ClientInvoicesPage() {
           <>
             <Card
               sx={{
-                borderRadius: "8px",
-                bgcolor: tokens.colors.pastel.sky.bg,
-                border: `1.5px solid ${tokens.colors.pastel.sky.border}`,
-                boxShadow: "0 4px 16px -4px rgba(0,0,0,0.04)",
+                borderRadius: "12px",
+                bgcolor: "#ffffff",
+                border: `1px solid ${tokens.colors.secondary[200]}`,
+                boxShadow: tokens.shadows.card,
                 transition: "transform 0.15s ease",
-                "&:hover": { transform: "translateY(-2px)" },
+                "&:hover": { transform: "translateY(-2px)", boxShadow: tokens.shadows.cardHover },
               }}
             >
               <CardContent sx={{ p: 3, display: "flex", alignItems: "center", gap: 2.5 }}>
-                <GeometricBadge type="rings" size={44} />
+                <Avatar
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    bgcolor: "#f0f9ff",
+                    color: tokens.colors.info.main,
+                    borderRadius: "10px",
+                  }}
+                >
+                  <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 24 }} />
+                </Avatar>
                 <Box>
-                  <Typography variant="caption" fontWeight={800} color="#0f172a" textTransform="uppercase" letterSpacing="0.05em">
-                    Total Invoiced
+                  <Typography variant="caption" fontWeight={600} color="#64748b" textTransform="uppercase" letterSpacing="0.05em">
+                    Total Contract Billed
                   </Typography>
-                  <Typography variant="h5" fontWeight={900} color="#0f172a">
-                    ₹{totalBilling.toLocaleString()}
+                  <Typography variant="h5" fontWeight={800} color="#0f172a">
+                    ${totalBilling.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {invoices.length} invoices generated
                   </Typography>
                 </Box>
               </CardContent>
@@ -112,22 +126,35 @@ export default function ClientInvoicesPage() {
 
             <Card
               sx={{
-                borderRadius: "8px",
-                bgcolor: tokens.colors.pastel.mint.bg,
-                border: `1.5px solid ${tokens.colors.pastel.mint.border}`,
-                boxShadow: "0 4px 16px -4px rgba(0,0,0,0.04)",
+                borderRadius: "12px",
+                bgcolor: "#ffffff",
+                border: `1px solid ${tokens.colors.secondary[200]}`,
+                boxShadow: tokens.shadows.card,
                 transition: "transform 0.15s ease",
-                "&:hover": { transform: "translateY(-2px)" },
+                "&:hover": { transform: "translateY(-2px)", boxShadow: tokens.shadows.cardHover },
               }}
             >
               <CardContent sx={{ p: 3, display: "flex", alignItems: "center", gap: 2.5 }}>
-                <GeometricBadge type="cube" size={44} />
+                <Avatar
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    bgcolor: "#ecfdf5",
+                    color: tokens.colors.success.main,
+                    borderRadius: "10px",
+                  }}
+                >
+                  <CheckCircleOutlinedIcon sx={{ fontSize: 24 }} />
+                </Avatar>
                 <Box>
-                  <Typography variant="caption" fontWeight={800} color="#0f172a" textTransform="uppercase" letterSpacing="0.05em">
-                    Settled & Paid
+                  <Typography variant="caption" fontWeight={600} color="#64748b" textTransform="uppercase" letterSpacing="0.05em">
+                    Total Paid Amount
                   </Typography>
-                  <Typography variant="h5" fontWeight={900} color="#0f172a">
-                    ₹{totalPaid.toLocaleString()}
+                  <Typography variant="h5" fontWeight={800} color={tokens.colors.success.main}>
+                    ${totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Settled payments
                   </Typography>
                 </Box>
               </CardContent>
@@ -135,22 +162,35 @@ export default function ClientInvoicesPage() {
 
             <Card
               sx={{
-                borderRadius: "8px",
-                bgcolor: tokens.colors.pastel.blush.bg,
-                border: `1.5px solid ${tokens.colors.pastel.blush.border}`,
-                boxShadow: "0 4px 16px -4px rgba(0,0,0,0.04)",
+                borderRadius: "12px",
+                bgcolor: "#ffffff",
+                border: `1px solid ${tokens.colors.secondary[200]}`,
+                boxShadow: tokens.shadows.card,
                 transition: "transform 0.15s ease",
-                "&:hover": { transform: "translateY(-2px)" },
+                "&:hover": { transform: "translateY(-2px)", boxShadow: tokens.shadows.cardHover },
               }}
             >
               <CardContent sx={{ p: 3, display: "flex", alignItems: "center", gap: 2.5 }}>
-                <GeometricBadge type="star" size={44} />
+                <Avatar
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    bgcolor: totalPending > 0 ? "#fffbeb" : "#f1f5f9",
+                    color: totalPending > 0 ? tokens.colors.warning.main : "#64748b",
+                    borderRadius: "10px",
+                  }}
+                >
+                  <HourglassTopOutlinedIcon sx={{ fontSize: 24 }} />
+                </Avatar>
                 <Box>
-                  <Typography variant="caption" fontWeight={800} color="#0f172a" textTransform="uppercase" letterSpacing="0.05em">
-                    Pending Balance
+                  <Typography variant="caption" fontWeight={600} color="#64748b" textTransform="uppercase" letterSpacing="0.05em">
+                    Outstanding Balance
                   </Typography>
-                  <Typography variant="h5" fontWeight={900} color="#0f172a">
-                    ₹{totalPending.toLocaleString()}
+                  <Typography variant="h5" fontWeight={800} color={totalPending > 0 ? tokens.colors.warning.dark : "text.secondary"}>
+                    ${totalPending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {invoices.filter((i) => (i.status || "").toUpperCase() !== "PAID").length} invoices pending
                   </Typography>
                 </Box>
               </CardContent>

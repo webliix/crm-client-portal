@@ -12,7 +12,6 @@ import DialogActions from "@mui/material/DialogActions";
 import TextField from "@mui/material/TextField";
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
-import CircularProgress from "@mui/material/CircularProgress";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
@@ -22,6 +21,7 @@ import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import CloudDoneOutlinedIcon from "@mui/icons-material/CloudDoneOutlined";
 import SmartphoneOutlinedIcon from "@mui/icons-material/SmartphoneOutlined";
 import SendIcon from "@mui/icons-material/Send";
+import { BrandLoader } from "../components/common/BrandLoader";
 import { tokens } from "../theme/tokens";
 import { authService } from "../services/authService";
 import { ticketApi } from "../services/ticketApi";
@@ -119,23 +119,21 @@ export default function ClientOffersPage() {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
             <LocalOfferOutlinedIcon sx={{ color: tokens.colors.primary.main, fontSize: 24 }} />
             <Typography variant="caption" fontWeight={800} color="primary" textTransform="uppercase" letterSpacing="0.08em">
-              Exclusive Client Perks & Service Upgrades
+              Webliix Perks & Services
             </Typography>
           </Box>
           <Typography variant="h4" fontWeight={800} color={tokens.colors.secondary[900]} gutterBottom>
-            Special Offers & Expansion Bundles
+            Exclusive offers for your business
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 750, lineHeight: 1.6 }}>
-            Exclusive discounts and modernization packages available to active Webliix partners. Apply promo codes to your upcoming milestones or claim an offer to schedule scoping directly with your engineering lead.
+            Explore current Webliix offers and discover opportunities to get more from our services.
           </Typography>
         </CardContent>
       </Card>
 
       {/* Offers Grid */}
       {loading ? (
-        <Box sx={{ py: 6, display: "flex", justifyContent: "center" }}>
-          <CircularProgress />
-        </Box>
+        <BrandLoader message="Loading exclusive offers..." />
       ) : offers.length === 0 ? (
         <Card variant="outlined" sx={{ p: 5, textAlign: "center", borderRadius: tokens.borderRadius.lg, bgcolor: "#f8fafc" }}>
           <LocalOfferOutlinedIcon sx={{ fontSize: 44, color: tokens.colors.secondary[400], mb: 1.5 }} />

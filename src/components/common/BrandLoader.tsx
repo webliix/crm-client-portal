@@ -33,7 +33,13 @@ export function BrandLoader({
       }}
     >
       <div className={containerClass}>
-        <img src="/icon.svg" alt="Webliix" />
+        <img
+          src="/icon.svg"
+          alt="Webliix"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = "/logo.png";
+          }}
+        />
       </div>
 
       {message && (

@@ -33,7 +33,7 @@ import DoneAllIcon from "@mui/icons-material/DoneAll";
 import { tokens } from "../theme/tokens";
 import { authService } from "../services/authService";
 import { ticketApi, type ClientTicket, type TicketComment } from "../services/ticketApi";
-import { ClientFadeWebliixLoader } from "../components/common/ClientSkeleton";
+import { BrandLoader } from "../components/common/BrandLoader";
 
 export default function ClientTicketsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -239,7 +239,7 @@ export default function ClientTicketsPage() {
   if (loadingTickets) {
     return (
       <Box sx={{ py: 10, textAlign: "center" }}>
-        <ClientFadeWebliixLoader message="Loading Support & Live Chat Hub..." size="medium" />
+        <BrandLoader message="Loading Support & Live Chat Hub..." />
       </Box>
     );
   }
@@ -250,17 +250,17 @@ export default function ClientTicketsPage() {
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5, flexWrap: "wrap", gap: 2 }}>
         <Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <Typography variant="h5" fontWeight={900} color="#0f172a" letterSpacing="-0.02em">
-              Support & Live Chat Hub
+            <Typography variant="h5" fontWeight={800} color="#0f172a" letterSpacing="-0.02em">
+              Need help? We're here for you.
             </Typography>
             <Chip
               label={`${tickets.length} Inquiries`}
               size="small"
-              sx={{ fontWeight: 800, bgcolor: "#f1f5f9", color: "#0f172a", borderRadius: "4px" }}
+              sx={{ fontWeight: 700, bgcolor: "#f1f5f9", color: "#0f172a", borderRadius: "6px" }}
             />
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            Connect directly with Webliix engineers. Any live chat started is saved here to review and reopen anytime.
+            Chat with the Webliix team about your projects, billing or support requests.
           </Typography>
         </Box>
 
@@ -602,7 +602,7 @@ export default function ClientTicketsPage() {
               >
                 {loadingComments && comments.length === 0 ? (
                   <Box sx={{ py: 6, textAlign: "center" }}>
-                    <ClientFadeWebliixLoader message="Loading messages..." size="small" />
+                    <BrandLoader message="Loading messages..." size="small" />
                   </Box>
                 ) : comments.length === 0 ? (
                   <Box sx={{ my: "auto", textAlign: "center", py: 4 }}>

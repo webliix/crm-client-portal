@@ -27,6 +27,7 @@ import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import { tokens } from "../theme/tokens";
 import { authService, type ClientUser } from "../services/authService";
 import { projectApi, type ClientProject } from "../services/projectApi";
+import { BrandLoader } from "../components/common/BrandLoader";
 
 export default function ClientProfilePage() {
   const navigate = useNavigate();
@@ -142,7 +143,7 @@ export default function ClientProfilePage() {
   if (loading) {
     return (
       <Box sx={{ py: 10, textAlign: "center" }}>
-        <CircularProgress size={40} sx={{ color: tokens.colors.primary.main }} />
+        <BrandLoader message="Loading profile settings..." />
       </Box>
     );
   }
@@ -152,10 +153,10 @@ export default function ClientProfilePage() {
       {/* Page Header */}
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4" fontWeight={800} color={tokens.colors.secondary[900]} gutterBottom>
-          Client Profile & Project Overview
+          Client Profile and Account Settings
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Access your personal details, company profile, active projects, and contract deliverables.
+          Manage your account information and preferences.
         </Typography>
       </Box>
 

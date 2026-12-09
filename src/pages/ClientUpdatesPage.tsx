@@ -142,14 +142,14 @@ export default function ClientUpdatesPage() {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
             <CampaignOutlinedIcon sx={{ color: tokens.colors.primary.main, fontSize: 24 }} />
             <Typography variant="caption" fontWeight={800} color="primary" textTransform="uppercase" letterSpacing="0.08em">
-              Webliix Platform Changelog & Service Status
+              Webliix Platform Announcements
             </Typography>
           </Box>
           <Typography variant="h4" fontWeight={800} color={tokens.colors.secondary[900]} gutterBottom>
-            Platform Updates & Announcements
+            What's happening at Webliix
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 750, lineHeight: 1.6 }}>
-            Stay informed with the latest platform enhancements, architectural releases, security upgrades, and service status reports across the Webliix ecosystem.
+            Stay informed about important announcements, platform updates and new services.
           </Typography>
         </CardContent>
       </Card>
