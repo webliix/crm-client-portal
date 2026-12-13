@@ -31,7 +31,13 @@ export function ClientFadeWebliixLoader({
       }}
     >
       <div className={containerClass}>
-        <img src="/icon.svg" alt="Webliix" />
+        <img
+          src="https://res.cloudinary.com/vhth8clt/image/upload/v1796907671/webliix-icon.svg"
+          alt="Webliix"
+          onError={(e) => {
+            e.currentTarget.src = "/icon.svg";
+          }}
+        />
       </div>
       {message && (
         <Typography
